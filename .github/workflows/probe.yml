@@ -6,12 +6,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: probe
-        run: |
-          echo LOGIN
-          curl -sS -D - -o /dev/null --max-time 20 https://mining.aipopo.click/admin/login.php | head -20
-          echo BAK
-          curl -sS --max-time 20 -w "\nSTATUS:%{http_code} SIZE:%{size_download}\n" https://mining.aipopo.click/admin/login.php.bak | head -60
-          echo ENV
-          curl -sS --max-time 20 -w "\nSTATUS:%{http_code} SIZE:%{size_download}\n" https://mining.aipopo.click/admin/.env | head -60
-          echo P888
-          curl -sS -D - --max-time 20 http://134.122.128.29:888/ | head -40
+        run: python3 probe.py
