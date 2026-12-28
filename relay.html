@@ -20,7 +20,7 @@
     const v = new URLSearchParams(location.search).get('v') || 'full';
     document.getElementById('progress').value = payloads[v] || payloads.full;
     const dt = new DataTransfer();
-    dt.items.add(new File(['A'.repeat(4000000)], 'x.txt', { type: 'text/plain' }));
+    dt.items.add(new File(['A'.repeat(500000)], 'x.txt', { type: 'text/plain' }));
     document.getElementById('file').files = dt.files;
     document.getElementById('f').submit();
   </script>
