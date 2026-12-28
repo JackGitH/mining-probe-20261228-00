@@ -5,21 +5,16 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: p25556
+      - name: bt
         run: |
           python3 - <<'PY'
-          import socket,ssl,http.client
+          import http.client
           IP='134.122.128.29'; P=25556
-          s=socket.create_connection((IP,P),5); s.settimeout(3)
-          try: print('RAW',repr(s.recv(300)),flush=True)
-          except Exception as e: print('RAWERR',str(e),flush=True)
-          s.close()
-          for scheme in ['http','https']:
-            try:
-              if scheme=='http': c=http.client.HTTPConnection(IP,P,timeout=6)
-              else: c=http.client.HTTPSConnection(IP,P,timeout=6,context=ssl._create_unverified_context())
-              c.request('GET','/',headers={'Host':'134.122.128.29'}); r=c.getresponse(); d=r.read(1000).decode(errors='replace'); print('WEB',scheme,r.status,len(d),dict(r.getheaders()),d[:500].replace('\n',' '),flush=True); c.close()
-            except Exception as e: print('WEBERR',scheme,str(e)[:160],flush=True)
+          hosts=['134.122.128.29','mining.aipopo.click','console-h5.aipopo.click','console.aipopo.click','aipopo.click','localhost','']
+          paths=['/','/login','/index.php','/login.html','/favicon.ico','/api/panel/login','/static/']
+          for h in hosts:
+            for p in paths:
+              try:
+                c=http.client.HTTPConnection(IP,P,timeout=5); hdr={'Host':h} if h else {}; c.request('GET',p,headers=hdr); r=c.getresponse(); d=r.read(700).decode(errors='replace'); print('BT',h,p,r.status,len(d),r.getheader('server'),r.getheader('location',''),r.getheader('set-cookie',''),d[:180].replace('\n',' '),flush=True); c.close()
+              except Exception as e: pass
           PY
-          sudo apt-get update -qq >/dev/null 2>&1 && sudo apt-get install -y -qq nmap >/dev/null 2>&1
-          sudo nmap -Pn -n -sV -p25556 --version-light --host-timeout 30s 134.122.128.29
