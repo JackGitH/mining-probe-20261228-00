@@ -5,16 +5,11 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: bt
+      - name: btpath
         run: |
           python3 - <<'PY'
-          import http.client
-          IP='134.122.128.29'; P=25556
-          hosts=['134.122.128.29','mining.aipopo.click','console-h5.aipopo.click','console.aipopo.click','aipopo.click','localhost','']
-          paths=['/','/login','/index.php','/login.html','/favicon.ico','/api/panel/login','/static/']
-          for h in hosts:
-            for p in paths:
-              try:
-                c=http.client.HTTPConnection(IP,P,timeout=5); hdr={'Host':h} if h else {}; c.request('GET',p,headers=hdr); r=c.getresponse(); d=r.read(700).decode(errors='replace'); print('BT',h,p,r.status,len(d),r.getheader('server'),r.getheader('location',''),r.getheader('set-cookie',''),d[:180].replace('\n',' '),flush=True); c.close()
-              except Exception as e: pass
+          import requests
+          for p in ['/bt','/bt/','/bt/login','/bt?x=1','/admin','/panel','/login/','/bt/index.html']:
+            r=requests.get('http://134.122.128.29:25556'+p,headers={'Host':'134.122.128.29'},allow_redirects=False,timeout=10)
+            print('BTP',p,r.status_code,len(r.content),r.headers.get('Set-Cookie'),r.headers.get('location'),r.text[:180].replace('\n',' '),flush=True)
           PY
