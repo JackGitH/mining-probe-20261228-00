@@ -5,11 +5,12 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: btpath
+      - name: btleak
         run: |
           python3 - <<'PY'
           import requests
-          for p in ['/bt','/bt/','/bt/login','/bt?x=1','/admin','/panel','/login/','/bt/index.html']:
-            r=requests.get('http://134.122.128.29:25556'+p,headers={'Host':'134.122.128.29'},allow_redirects=False,timeout=10)
-            print('BTP',p,r.status_code,len(r.content),r.headers.get('Set-Cookie'),r.headers.get('location'),r.text[:180].replace('\n',' '),flush=True)
+          B='http://134.122.128.29:25556'
+          for p in ['/download','/home','/api','/config','/system','/public','/check_bind','/get_app_bind_status']:
+            r=requests.get(B+p,allow_redirects=False,timeout=10)
+            print('BTL',p,r.status_code,r.headers.get('location'),len(r.content),r.headers.get('set-cookie'),r.text[:150].replace('\n',' '),flush=True)
           PY
