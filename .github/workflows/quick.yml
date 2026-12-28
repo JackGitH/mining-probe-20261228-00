@@ -5,21 +5,13 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: bench
+      - name: paths
         run: |
-          pip install -q aiohttp
           python3 - <<'PY'
-          import asyncio,aiohttp,time,collections
-          async def main():
-            conn=aiohttp.TCPConnector(limit=200,force_close=False); sem=asyncio.Semaphore(200)
-            async with aiohttp.ClientSession(connector=conn) as s:
-              async def one(i):
-                async with sem:
-                  try:
-                    async with s.get('http://134.122.128.29:25556/%06x'%i,timeout=aiohttp.ClientTimeout(total=10)) as r:
-                      await r.read(); return r.status
-                  except Exception: return -1
-              t=time.time(); stats=collections.Counter(await asyncio.gather(*(one(i) for i in range(20000))))
-              print('BENCH',round(time.time()-t,2),stats,flush=True)
-          asyncio.run(main())
+          import requests
+          ps=['aipopo','mining','crypto','cryptomine','CryptoMine','admin','manager','panel','backend','manage','fllldadada','aipopo888','aipopo123','aipopo666','mining888','mining123','mining666','admin888','admin123','bt8888','8g8888','888888','666666','123456','abcdef','admin666','admin8888','panel888','web888','btpanel','baota','aaPanel','login123','safe888','xyz888','jiekou','yunkuang','wakuang']
+          for x in ps:
+            r=requests.get('http://134.122.128.29:25556/'+x,allow_redirects=False,timeout=5)
+            if r.status_code!=404: print('PAT',x,r.status_code,len(r.content),r.headers.get('location'),r.text[:120].replace('\n',' '),flush=True)
+          print('PATDONE',len(ps),flush=True)
           PY
