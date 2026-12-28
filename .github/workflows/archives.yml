@@ -1,0 +1,23 @@
+name: archives
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: probe common leftover source archives and repository assets
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3,concurrent.futures
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          paths=['/dashboard.zip','/www.zip','/linux.zip','/site.zip','/backup.zip','/bak.zip','/source.zip','/src.zip','/code.zip','/web.zip','/mining.zip','/clients.zip','/wwwroot.zip','/linux.tar.gz','/linux.rar','/clients.sql','/database.sql','/backup.sql','/dump.sql','/private/dashboard.zip','/private/www.zip','/private/linux.zip','/private/site.zip','/private/backup.zip','/private/source.zip','/private/src.zip','/private/code.zip','/private/web.zip','/private/linux.tar.gz','/private/clients.sql','/private/backup.sql','/private/EaodLogin.php.zip','/private/auth_check.zip','/api/auth_check.zip','/private/apkstub/apkstub.zip','/private/apkstub/builder.zip','/private/tools/APKEditor.jar','/private/tools/apktool.jar','/private/EaodStarter.exe','/private/EaodWorker.exe','/private/EaodStarter.pdb','/private/EaodWorker.pdb']
+          paths=[p.strip() for p in paths if p.strip()]
+          def one(p):
+            try:
+              r=requests.get(A+p,headers=H,timeout=15,verify=False)
+              return p,r.status_code,len(r.content),r.headers.get('content-type'),r.content[:16].hex(),r.text[:200] if len(r.content)<50000 else ''
+            except Exception as e: return p,'ERR',0,'','',repr(e)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            for x in ex.map(one,paths):
+              if x[1] not in (403,404): print('ARC',x,flush=True)
+          PY
