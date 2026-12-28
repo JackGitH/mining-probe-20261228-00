@@ -1,0 +1,24 @@
+name: sessionmap
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: identify PHPSESSID versus server_session cookie behavior
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          def show(tag,r):
+            print(tag,r.status_code,len(r.content),'SC=',r.raw.headers.getlist('Set-Cookie'),'expires=',r.headers.get('expires'),'cache=',r.headers.get('cache-control'),repr(r.text[:300]),flush=True)
+          for tag,ck in [('none',None),('phponly','PHPSESSID=aaaaaaaaaaaaaaaaaaaaaaaaaa'),('serveronly','server_session_cdc7e138=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),('both','PHPSESSID=aaaaaaaaaaaaaaaaaaaaaaaaaa; server_session_cdc7e138=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')]:
+            h=dict(H);
+            if ck: h['Cookie']=ck
+            show('GET check '+tag,requests.get(A+'/private/check_table.php',headers=h,timeout=12,verify=False))
+          for tag,ck in [('none',None),('phponly','PHPSESSID=aaaaaaaaaaaaaaaaaaaaaaaaaa'),('serveronly','server_session_cdc7e138=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),('both','PHPSESSID=aaaaaaaaaaaaaaaaaaaaaaaaaa; server_session_cdc7e138=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')]:
+            h=dict(H);
+            if ck: h['Cookie']=ck
+            r=requests.post(A+'/private/Eaod91328.php',data={'email':'x','token':'x','subcom':'load'},files={'file':('x',b'x','text/plain')},headers=h,timeout=12,verify=False)
+            show('UP 91328 '+tag,r)
+          PY
