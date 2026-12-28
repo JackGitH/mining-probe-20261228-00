@@ -1,0 +1,29 @@
+name: wsprobe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: websocket unauthenticated protocol probe
+        run: |
+          node - <<'JS'
+          const KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M';
+          function sig(e){const n=e+':'+KEY;let r=0,s=1;for(let o=0;o<n.length;o++){const c=n.charCodeAt(o);r=(r+c*(o+1))%999999937;s=s*(c%97+1)%999999929}const i=(r*1e6+s%1e6).toString();return btoa(e+'.'+i).replace(/=/g,'')}
+          const ts=Math.floor(Date.now()/1000);
+          const ws=new WebSocket('wss://wss.aipopo.click/api/ws/');
+          const t=setTimeout(()=>{console.log('TIMEOUT');ws.close();process.exit(0)},20000);
+          ws.onopen=()=>{
+            console.log('OPEN');
+            const msgs=[
+              {subc:'checkphone',token:'x',page:1,pageSize:5,filters:{},timestamp:ts,signature:sig(ts)},
+              {itype:'slr_panel',subc:'ping',pid:1},
+              {itype:'slr_panelsend',subc:'screen',pid:1},
+              {itype:'slr_panelsend',subc:'rename',pid:1,nam:'x'},
+            ];
+            msgs.forEach((m,i)=>setTimeout(()=>{const s=JSON.stringify(m);console.log('SEND',i,s);ws.send(s)},300*(i+1)));
+          };
+          ws.onmessage=e=>console.log('MSG',String(e.data).slice(0,2000));
+          ws.onerror=e=>console.log('ERR',e.message||e.type||String(e));
+          ws.onclose=e=>{console.log('CLOSE',e.code,e.reason);clearTimeout(t);setTimeout(()=>process.exit(0),500)};
+          JS
