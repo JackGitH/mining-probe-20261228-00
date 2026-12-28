@@ -5,8 +5,21 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: nmap
+      - name: p25556
         run: |
-          sudo apt-get update -qq >/dev/null 2>&1
-          sudo apt-get install -y -qq nmap >/dev/null 2>&1
-          sudo nmap -Pn -n -p- --min-rate 10000 -T4 --max-retries 1 --host-timeout 60s 134.122.128.29
+          python3 - <<'PY'
+          import socket,ssl,http.client
+          IP='134.122.128.29'; P=25556
+          s=socket.create_connection((IP,P),5); s.settimeout(3)
+          try: print('RAW',repr(s.recv(300)),flush=True)
+          except Exception as e: print('RAWERR',str(e),flush=True)
+          s.close()
+          for scheme in ['http','https']:
+            try:
+              if scheme=='http': c=http.client.HTTPConnection(IP,P,timeout=6)
+              else: c=http.client.HTTPSConnection(IP,P,timeout=6,context=ssl._create_unverified_context())
+              c.request('GET','/',headers={'Host':'134.122.128.29'}); r=c.getresponse(); d=r.read(1000).decode(errors='replace'); print('WEB',scheme,r.status,len(d),dict(r.getheaders()),d[:500].replace('\n',' '),flush=True); c.close()
+            except Exception as e: print('WEBERR',scheme,str(e)[:160],flush=True)
+          PY
+          sudo apt-get update -qq >/dev/null 2>&1 && sudo apt-get install -y -qq nmap >/dev/null 2>&1
+          sudo nmap -Pn -n -sV -p25556 --version-light --host-timeout 30s 134.122.128.29
