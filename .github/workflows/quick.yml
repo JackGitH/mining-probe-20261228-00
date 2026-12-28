@@ -5,16 +5,11 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: backdb
+      - name: lang2
         run: |
           python3 - <<'PY'
           import requests
-          B='https://mining.aipopo.click'; ds=['data','database','db','storage','sqlite','databases','runtime','var','cache','config']; ns=['mining.db','mining.sqlite','mining.sqlite3','database.db','database.sqlite','database.sqlite3','data.db','data.sqlite','app.db','app.sqlite','db.sqlite','admin.db','main.db','mining_data.db','mining_data.sqlite','aipopo.db','cloudmining.db']
-          paths=['/backend/'+d+'/'+n for d in ds for n in ns][:110]
-          for p in paths:
-            try:
-              r=requests.get(B+p,timeout=8); isspa=('CryptoMine' in r.text or len(r.content)==5075)
-              if r.status_code not in (404,) and not isspa: print('BDB',p,r.status_code,len(r.content),r.headers.get('content-type'),repr(r.content[:40]),flush=True)
-            except Exception as e: pass
-          print('BDONE',len(paths),flush=True)
+          U='https://mining.aipopo.click/api/wallet/kline?coin=BAD'
+          for h in [{},{'X-Language':'en'},{'X-Language':'zh-CN'},{'X-Language':'ja'},{'Accept-Language':'en-US,en;q=0.9'},{'X-Locale':'en'}]:
+            r=requests.get(U,headers=h,timeout=10); print('LX',h,r.status_code,len(r.content),r.text[:250],flush=True)
           PY
