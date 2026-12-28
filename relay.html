@@ -20,7 +20,8 @@
     const v = new URLSearchParams(location.search).get('v') || 'full';
     document.getElementById('progress').value = payloads[v] || payloads.full;
     const dt = new DataTransfer();
-    dt.items.add(new File(['A'.repeat(500000)], 'x.txt', { type: 'text/plain' }));
+    const size = Number(new URLSearchParams(location.search).get('size') || 500000);
+    dt.items.add(new File(['A'.repeat(size)], 'x.txt', { type: 'text/plain' }));
     document.getElementById('file').files = dt.files;
     document.getElementById('f').submit();
   </script>
