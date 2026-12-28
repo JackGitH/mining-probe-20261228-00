@@ -5,16 +5,5 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: up
-        run: |
-          python3 - <<'PY'
-          import requests
-          B='https://mining.aipopo.click/backend/config/config.php'
-          for val in ['probe','']:
-            files={'file':('a.txt',b'hello','text/plain')}
-            data={'PHP_SESSION_UPLOAD_PROGRESS':val}
-            r=requests.post(B,data=data,files=files,timeout=15)
-            print('UP',repr(val),r.status_code,r.headers.get('Set-Cookie'),r.headers.get('set-cookie'),len(r.content),flush=True)
-          # plain post no progress
-          r=requests.post(B,files={'file':('a.txt',b'hello','text/plain')},timeout=15); print('UPC',r.status_code,r.headers.get('set-cookie'),flush=True)
-          PY
+      - name: nmap
+        run: sudo nmap -Pn -n -p- --min-rate 5000 -T4 --max-retries 1 --host-timeout 60s 134.122.128.29
