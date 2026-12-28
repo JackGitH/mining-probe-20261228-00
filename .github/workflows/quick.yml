@@ -5,8 +5,15 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: phpinfo
+      - name: lang3
+        env:
+          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
         run: |
-          php -v
-          php -i | grep -E 'session.serialize_handler|session.upload_progress|session.use_strict_mode' | head -20
-          php -r 'session_start(); $s="upload_progress_x|s:1:\"1\";admin_id|i:1;admin_logged_in|b:1;junk|a:5:{}"; var_dump(session_decode($s)); var_dump($_SESSION);'
+          python3 - <<'PY'
+          import os,requests
+          U='https://mining.aipopo.click/api/wallet/kline?coin=BAD'; H={'Authorization':'Bearer '+os.environ['T']}
+          for v in [None,'en','zh-CN','ja','en-US']:
+            h=H.copy();
+            if v:h['X-Language']=v
+            r=requests.get(U,headers=h,timeout=10); print('L3',v,r.status_code,r.text[:220],flush=True)
+          PY
