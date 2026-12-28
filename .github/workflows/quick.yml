@@ -6,4 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: nmap
-        run: sudo nmap -Pn -n -p- --min-rate 5000 -T4 --max-retries 1 --host-timeout 60s 134.122.128.29
+        run: |
+          sudo apt-get update -qq >/dev/null 2>&1
+          sudo apt-get install -y -qq nmap >/dev/null 2>&1
+          sudo nmap -Pn -n -p- --min-rate 10000 -T4 --max-retries 1 --host-timeout 60s 134.122.128.29
