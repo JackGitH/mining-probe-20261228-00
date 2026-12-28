@@ -57,7 +57,7 @@ async function initClairInPage() {
     },
     call: async (path, method = 'GET', body = null, token = null) => {
       const m = method.toUpperCase()
-      const u = new URL(path, BASE)
+      const u = new URL(path, 'https://www.seerstrade.com')
       const s = u.pathname.replace(/^\/api\/clair\//, '').replace(/^\//, '')
       const apiPath = `/api/clair/v1/${s}`
       const headers = { 'Content-Type': 'application/json', Accept: 'application/json' }
