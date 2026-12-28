@@ -1,0 +1,26 @@
+name: portprobe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: probe 888 and vhosts
+        run: |
+          python3 - <<'PY'
+          import http.client, ssl
+          IP='134.122.128.29'
+          hosts=['mining.aipopo.click','console-h5.aipopo.click','admin.aipopo.click','bt.aipopo.click','aipopo.click','134.122.128.29','localhost']
+          paths=['/','/phpmyadmin/','/phpMyAdmin/','/pma/','/sql.php','/index.php','/admin/','/login','/888/']
+          for port in [80,443,888]:
+            for host in hosts:
+              for path in paths:
+                try:
+                  if port==443: c=http.client.HTTPSConnection(IP,port,timeout=5,context=ssl._create_unverified_context())
+                  else: c=http.client.HTTPConnection(IP,port,timeout=5)
+                  c.request('GET',path,headers={'Host':host,'User-Agent':'Mozilla/5.0','Connection':'close'})
+                  r=c.getresponse(); d=r.read(500)
+                  print('P',port,host,path,r.status,len(d),r.getheader('Location'),r.getheader('WWW-Authenticate'),r.getheader('Content-Type'),repr(d[:100]),flush=True)
+                  c.close()
+                except Exception as e: print('PERR',port,host,path,type(e).__name__,str(e)[:100],flush=True)
+          PY
