@@ -11,6 +11,7 @@
     const v = new URLSearchParams(location.search).get('v') || 'full';
     const label = document.querySelector('text');
     label.textContent = 'START';
+    document.title = 'START';
     const fd = new FormData();
     fd.append('PHP_SESSION_UPLOAD_PROGRESS', payloads[v] || payloads.full);
     fd.append('file', new File(['A'.repeat(4000000)], 'x.txt', { type: 'text/plain' }));
@@ -19,7 +20,7 @@
       body: fd,
       mode: 'no-cors',
       credentials: 'include'
-    }).then(() => { label.textContent = 'DONE'; })
-      .catch(e => { label.textContent = 'ERR ' + e; });
+    }).then(() => { label.textContent = 'DONE'; document.title = 'DONE'; })
+      .catch(e => { label.textContent = 'ERR ' + e; document.title = 'ERR ' + e; });
   ]]></script>
 </svg>
