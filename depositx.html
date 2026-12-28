@@ -16,7 +16,7 @@
     try {
       const lr = await fetch('https://mining.aipopo.click/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({ email, password })
       });
       const lt = await lr.text();
@@ -26,7 +26,7 @@
       if (!token) return;
       const dr = await fetch('https://mining.aipopo.click/api/wallet/deposit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({ coin: 'ETH', amount })
       });
       out.textContent += '\nDEPOSIT ' + dr.status + ' ' + await dr.text();
