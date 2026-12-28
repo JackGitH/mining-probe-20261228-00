@@ -1,0 +1,87 @@
+name: scanpipe
+on: workflow_dispatch
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 370
+    steps:
+      - name: pipelined entrance scan
+        run: |
+          python3 - <<'PY'
+          import asyncio, re, time, collections, itertools
+          HOST='134.122.128.29'; PORT=25556; CONNS=50; BATCH=25
+          stop=asyncio.Event(); hit=[]; next_path=0; count=0; errors=0; anomalies=[]
+          def all_candidates():
+              # Human likely numeric entrances first.
+              for n in range(1000000):
+                  yield f'{n:06d}'
+              # Then every remaining six-hex value.
+              for n in range(0x1000000):
+                  s=f'{n:06x}'
+                  if not s.isdigit():
+                      yield s
+          cand=all_candidates()
+          def take_batch():
+              global next_path
+              out=list(itertools.islice(cand,BATCH))
+              return out
+          async def verify(p):
+              for _ in range(3):
+                  try:
+                      r,w=await asyncio.wait_for(asyncio.open_connection(HOST,PORT),5)
+                      req=f'GET /{p} HTTP/1.1\r\nHost: 134.122.128.29\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n'.encode()
+                      w.write(req); await w.drain(); data=await asyncio.wait_for(r.read(),10); w.close()
+                      return data
+                  except Exception: await asyncio.sleep(0.5)
+              return b''
+          async def worker(wid):
+              nonlocal_dummy=None
+              global errors, count
+              while not stop.is_set():
+                  paths=take_batch()
+                  if not paths: return
+                  try:
+                      r,w=await asyncio.wait_for(asyncio.open_connection(HOST,PORT),8)
+                  except Exception:
+                      errors+=len(paths); await asyncio.sleep(.5); continue
+                  q=[]
+                  for p in paths:
+                      q.append(f'GET /{p} HTTP/1.1\r\nHost: 134.122.128.29\r\nUser-Agent: scan\r\nConnection: keep-alive\r\n\r\n'.encode())
+                  try:
+                      w.write(b''.join(q)); await w.drain(); data=b''
+                      while data.count(b'HTTP/1.') < len(paths):
+                          chunk=await asyncio.wait_for(r.read(65536),8)
+                          if not chunk: break
+                          data+=chunk
+                  except Exception:
+                      errors+=len(paths)
+                      try: w.close()
+                      except: pass
+                      continue
+                  try: w.close()
+                  except: pass
+                  statuses=[int(m.group(1)) for m in re.finditer(br'HTTP/1\.[01] (\d{3})',data)]
+                  count+=len(paths)
+                  if len(statuses)!=len(paths):
+                      errors+=abs(len(paths)-len(statuses)); anomalies.append(('short',paths[0],statuses))
+                      continue
+                  for p,st in zip(paths,statuses):
+                      if st not in (404,):
+                          if st==200:
+                              raw=await verify(p)
+                              if b'HTTP/1.' in raw and (b' 200 ' in raw.split(b'\r\n',1)[0] or raw.startswith(b'HTTP/1.0 200')):
+                                  hit.append((p,st,len(raw),raw[:400].decode('utf-8','replace')))
+                                  print('HIT_FOUND',p,st,'LEN',len(raw),'HEAD',repr(raw[:180]),flush=True)
+                                  stop.set()
+                              else:
+                                  anomalies.append(('verify',p,st,raw[:160]))
+                          else:
+                              anomalies.append(('status',p,st))
+                  if count and count%100000 < BATCH:
+                      print('PROGRESS',count,'last',paths[-1],'errors',errors,'hits',len(hit),'anomalies',len(anomalies),flush=True)
+          async def main():
+              t=time.time()
+              await asyncio.gather(*(worker(i) for i in range(CONNS)))
+              print('SCAN_DONE count',count,'sec',round(time.time()-t,1),'errors',errors,'hits',hit,'anomalies',anomalies[:50],flush=True)
+          asyncio.run(main())
+          PY
