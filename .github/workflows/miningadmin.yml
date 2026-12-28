@@ -1,0 +1,21 @@
+name: miningadmin
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: map mining admin session cookies and routes
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3
+          urllib3.disable_warnings(); B='https://mining.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          def out(tag,r): print(tag,r.status_code,len(r.content),'loc=',r.headers.get('location'),'sc=',r.raw.headers.getlist('Set-Cookie'),'expires=',r.headers.get('expires'),repr(r.text[:1200]),flush=True)
+          for p in ['/admin/','/admin/index.php','/admin/login.php','/admin/logout.php','/admin/dashboard.php','/admin/withdrawals.php','/admin/users.php']:
+            for method in ['get']:
+              try: out(method+' '+p,requests.get(B+p,headers=H,timeout=12,verify=False,allow_redirects=False))
+              except Exception as e: print('ERR',p,repr(e),flush=True)
+          for body in [{},{'username':'x','password':'x'},{'username':'admin','password':'x'}]:
+            try: out('POST '+repr(body),requests.post(B+'/admin/login.php',data=body,headers=H,timeout=12,verify=False,allow_redirects=False))
+            except Exception as e: print('PERR',repr(e),flush=True)
+          PY
