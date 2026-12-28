@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 
+// Runs on the pinned Ubuntu 24.04 runner so Playwright has an explicit target image.
+
 const url = 'https://www.seerstrade.com/'
 const browser = await chromium.launch({
   headless: true,
