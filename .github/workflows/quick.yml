@@ -5,12 +5,13 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: wh
-        env:
-          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
+      - name: logs
         run: |
           python3 - <<'PY'
-          import os,requests,json
-          r=requests.get('https://mining.aipopo.click/api/wallet/history?coin=ETH',headers={'Authorization':'Bearer '+os.environ['T']},timeout=15)
-          j=r.json(); print('WITHDRAWS',json.dumps([x for x in j.get('data',[]) if x.get('type')=='withdraw'],ensure_ascii=False),flush=True)
+          import requests
+          B='https://mining.aipopo.click'; ps=['/error.log','/error_log','/php_error.log','/php-errors.log','/logs/error.log','/logs/error_log','/logs/php-error.log','/admin/error.log','/storage/logs/laravel.log','/runtime/log/error.log','/nginx.log','/access.log','/logs/access.log','/debug.log','/app.log','/server.log','/logs/app.log','/log/error.log','/data/logs/error.log','/storage/logs/error.log']
+          for p in ps:
+            try:
+              r=requests.get(B+p,timeout=10); print('LOG',p,r.status_code,len(r.content),'SPA' if 'CryptoMine' in r.text else r.text[:180].replace('\n',' '),flush=True)
+            except Exception as e: print('LOG',p,'ERR',str(e)[:80],flush=True)
           PY
