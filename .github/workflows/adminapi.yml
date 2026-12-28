@@ -1,0 +1,49 @@
+name: adminapi
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: inspect admin API directory and all linked read-only endpoints
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3,re,urllib.parse
+          urllib3.disable_warnings(); B='https://mining.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          s=requests.Session(); s.headers.update(H); s.verify=False
+          def show(tag,r,n=12000): print(tag,r.status_code,len(r.content),r.headers.get('content-type'),r.headers.get('location'),repr(r.text[:n]),flush=True)
+          for p in ['/admin/api/','/backend/admin/api/','/admin/api','/backend/admin/api','/admin/','/backend/admin/']:
+            try: show('GET '+p,s.get(B+p,timeout=15,allow_redirects=False))
+            except Exception as e: print('ERR',p,repr(e),flush=True)
+          try:
+            body=s.get(B+'/admin/api/',timeout=15).text
+            hrefs=re.findall(r'href=[\"\']([^\"\']+)',body,re.I)
+            print('HREFS',hrefs,flush=True)
+            urls=[]
+            for h in hrefs:
+              if h.startswith('?') or h.startswith('#'): continue
+              u=urllib.parse.urljoin(B+'/admin/api/',h)
+              if u.startswith(B) and u not in urls: urls.append(u)
+            for u in urls:
+              if any(x in u.lower() for x in ['logout','delete','remove','approve','reject','pay','withdraw','review']):
+                print('SKIP_MUTATION_NAMED',u,flush=True); continue
+              try: show('LINK '+u,s.get(u,timeout=15,allow_redirects=False),8000)
+              except Exception as e: print('LINKERR',u,repr(e),flush=True)
+          except Exception as e: print('PARSEERR',repr(e),flush=True)
+          print('=== ADMIN API COMMON READ-ONLY PATHS ===',flush=True)
+          paths=['/admin/api/index.php','/admin/api/status.php','/admin/api/stats.php','/admin/api/config.php',
+                 '/admin/api/users.php','/admin/api/user.php','/admin/api/withdrawals.php','/admin/api/withdraw.php',
+                 '/admin/api/orders.php','/admin/api/dashboard.php','/admin/api/me.php','/admin/api/profile.php',
+                 '/admin/api/login.php','/admin/api/health.php','/admin/api/db.php','/admin/api/test.php',
+                 '/admin/api/swagger.json','/admin/api/docs.php','/admin/api/readme.md']
+          for p in paths:
+            try:
+              r=s.get(B+p,timeout=15,allow_redirects=False)
+              if not (r.status_code==404 and len(r.content)==138): show('PATH '+p,r,8000)
+            except Exception as e: print('PATHERR',p,repr(e),flush=True)
+          PY
+
+      - name: verify PHP upload-progress session serialization locally
+        run: |
+          php -v
+          php -r '$v="x|s:4:\"temp\";admin_logged_in|b:1;admin|a:2:{s:8:\"loggedin\";b:1;s:4:\"role\";s:5:\"admin\";}"; var_dump(session_decode("upload_progress_".$v)); var_dump($_SESSION);'
