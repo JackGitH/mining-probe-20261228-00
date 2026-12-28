@@ -1,0 +1,46 @@
+name: originports
+on: workflow_dispatch
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: scan origin infrastructure ports and bulk multi-host HTTP
+        run: |
+          python3 - <<'PY'
+          import socket,ssl,http.client,concurrent.futures
+          ips=['134.122.128.29']
+          ports=[21,22,25,80,443,3306,5432,6379,8080,8443,8888,9000,9001,9200,10000,25556,888,4433,2082,2083,27017,3000,5000]
+          def chk(t):
+            ip,p=t; s=socket.socket(); s.settimeout(3)
+            try:
+              rc=s.connect_ex((ip,p))
+              if rc!=0: return None
+              try: s.settimeout(1.2); b=s.recv(512)
+              except Exception: b=b''
+              return ip,p,b
+            finally: s.close()
+          with concurrent.futures.ThreadPoolExecutor(max_workers=40) as ex:
+            for x in ex.map(chk,[(ip,p) for ip in ips for p in ports]):
+              if x: print('PORT',x[0],x[1],repr(x[2]),flush=True)
+          print('=== PROTOCOL PROBES ===',flush=True)
+          for p in [3306,6379,9000,8080,8443,8888,9000,10000]:
+            for ip in ips:
+              try:
+                s=socket.create_connection((ip,p),timeout=3); s.settimeout(2)
+                if p==8080: s.sendall(b'GET / HTTP/1.0\r\nHost: mining.aipopo.click\r\n\r\n')
+                elif p==9000: s.sendall(b'\x01\x01\x00\x01\x00\x08\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00')
+                b=s.recv(1024); print('BANNER',ip,p,repr(b),flush=True); s.close()
+              except Exception as e: print('BANNERERR',ip,p,repr(e),flush=True)
+          print('=== ORIGIN HTTPS HOST MATRIX ===',flush=True)
+          hosts=['mining.aipopo.click','wss.aipopo.click','aipopo.click','console.aipopo.click','console-h5.aipopo.click','admin.aipopo.click','bt.aipopo.click','localhost','134.122.128.29']
+          for scheme,port in [('http',80),('https',443),('https',8443),('http',8888)]:
+            for host in hosts:
+              try:
+                C=(lambda:http.client.HTTPSConnection(ips[0],port,timeout=4,context=ssl._create_unverified_context())) if scheme=='https' else (lambda:http.client.HTTPConnection(ips[0],port,timeout=4))
+                c=C(); c.request('GET','/',headers={'Host':host,'User-Agent':'Mozilla/5.0','Connection':'close'})
+                r=c.getresponse(); d=r.read(300)
+                print('VHOST',scheme,port,host,r.status,len(d),r.getheader('Location'),r.getheader('Server'),r.getheader('Content-Type'),repr(d[:120]),flush=True)
+                c.close()
+              except Exception as e: print('VHOSTERR',scheme,port,host,type(e).__name__,str(e)[:100],flush=True)
+          PY
