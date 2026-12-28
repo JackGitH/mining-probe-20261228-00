@@ -21,6 +21,6 @@ jobs:
           t=threading.Thread(target=post,daemon=True); t.start(); time.sleep(1)
           for i in range(4):
             rr=requests.get(B+'/admin/login.php',headers={'Cookie':'PHPSESSID='+sid},timeout=10)
-            print('GET',i,rr.status,len(rr.content),'WARN',('Warning' in rr.text or 'Notice' in rr.text or 'session_start' in rr.text),rr.text[-300:].replace('\n',' '),flush=True); time.sleep(.5)
+            print('GET',i,rr.status_code,len(rr.content),'WARN',('Warning' in rr.text or 'Notice' in rr.text or 'session_start' in rr.text),rr.text[-300:].replace('\n',' '),flush=True); time.sleep(.5)
           t.join(timeout=2)
           PY
