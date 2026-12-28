@@ -1,0 +1,30 @@
+name: walletcheck
+on:
+  workflow_dispatch:
+    inputs:
+      token:
+        description: low-value test JWT
+        required: true
+        type: string
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read-only wallet and withdrawal status check
+        env:
+          TEST_JWT: ${{ inputs.token }}
+        run: |
+          python3 - <<'PY'
+          import os, requests, urllib3, json
+          urllib3.disable_warnings()
+          token = os.environ['TEST_JWT'].strip()
+          base = 'https://mining.aipopo.click/api'
+          headers = {'User-Agent':'Mozilla/5.0','Authorization':'Bearer ' + token}
+          for path in ['/auth/profile','/wallet/overview','/wallet/history?coin=ETH','/wallet/history?coin=BNB','/welfare/team']:
+              try:
+                  r = requests.get(base + path, headers=headers, timeout=20, verify=False)
+                  print('GET', path, r.status_code, repr(r.text[:5000]), flush=True)
+              except Exception as e:
+                  print('ERR', path, repr(e), flush=True)
+          PY
