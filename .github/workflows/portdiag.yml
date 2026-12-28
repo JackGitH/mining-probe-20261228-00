@@ -1,0 +1,28 @@
+name: portdiag
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe port 25556
+        run: |
+          python3 - <<'PY'
+          import socket, ssl, http.client
+          IP='134.122.128.29'; P=25556
+          for method in ['GET','POST','OPTIONS','HEAD']:
+              for path in ['/','/close','/rpc','/jsonrpc','/login']:
+                  try:
+                      c=http.client.HTTPConnection(IP,P,timeout=12)
+                      c.request(method,path,headers={'Host':'134.122.128.29','Connection':'close','User-Agent':'Mozilla/5.0'})
+                      r=c.getresponse(); d=r.read(1000)
+                      print('H',method,path,'STATUS',r.status,'HEADERS',dict(r.getheaders()),'BODY',repr(d),flush=True)
+                      c.close()
+                  except Exception as e: print('ERR',method,path,type(e).__name__,str(e)[:180],flush=True)
+          for host in ['console-h5.aipopo.click','mining.aipopo.click','admin.aipopo.click','bt.aipopo.click']:
+              try:
+                  c=http.client.HTTPConnection(IP,P,timeout=12)
+                  c.request('GET','/',headers={'Host':host,'Connection':'close'})
+                  r=c.getresponse(); d=r.read(1000)
+                  print('HOST',host,'STATUS',r.status,'HEADERS',dict(r.getheaders()),'BODY',repr(d),flush=True)
+              except Exception as e: print('HERR',host,type(e).__name__,str(e)[:180],flush=True)
+          PY
