@@ -36,7 +36,7 @@ async function main() {
 
   async function q(path, method = 'GET', body = null, token = null, timeout = 12000) {
     const u = new URL(path, 'https://local.invalid')
-    const s = u.pathname.replace(/^/api/clair//, '').replace(/^//, '')
+    const s = u.pathname.replace(/^\/api\/clair\//, '').replace(/^\//, '')
     const apiPath = `/api/clair/v1/${s}`
     const url = `${BASE}/api/clair/${s}`
     const qobj = {}
@@ -64,7 +64,6 @@ async function main() {
     return { status: resp.status, data }
   }
 
-  out.api.site = await q('site')
   out.api.site = await q('site')
   writeResult(out)
 }
