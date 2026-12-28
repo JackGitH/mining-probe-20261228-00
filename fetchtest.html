@@ -1,0 +1,9 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>fetch test</title></head>
+<body><pre id="out">starting</pre></body>
+<script>
+  const out = document.getElementById('out');
+  fetch('https://httpbingo.org/get')
+    .then(r => r.text().then(t => out.textContent = 'OK ' + r.status + ' ' + t.slice(0, 400)))
+    .catch(e => out.textContent = 'ERR ' + e);
+</script></html>
