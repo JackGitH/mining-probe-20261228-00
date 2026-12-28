@@ -5,15 +5,11 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: lang3
-        env:
-          T: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1aWQiOiI4OTkiLCJlbWFpbCI6ImNvZGV4MTc5ODM5MzMwMkBtYWlsaW5hdG9yLmNvbSIsImV4cCI6MTc5ODk5ODEwNCwiaWF0IjoxNzk4MzkzMzA0fQ==.4549053157344709fe9a0b13de2773d811b0796419d1cdbd400116770778223e"
+      - name: dav
         run: |
           python3 - <<'PY'
-          import os,requests
-          U='https://mining.aipopo.click/api/wallet/kline?coin=BAD'; H={'Authorization':'Bearer '+os.environ['T']}
-          for v in [None,'en','zh-CN','ja','en-US']:
-            h=H.copy();
-            if v:h['X-Language']=v
-            r=requests.get(U,headers=h,timeout=10); print('L3',v,r.status_code,r.text[:220],flush=True)
+          import requests
+          B='https://mining.aipopo.click'
+          for p in ['/backend/admin/','/backend/config/','/admin/','/assets/']:
+            r=requests.options(B+p,timeout=10); print('OPT',p,r.status_code,r.headers.get('allow'),r.headers.get('dav'),len(r.content),r.text[:100].replace('\n',' '),flush=True)
           PY
